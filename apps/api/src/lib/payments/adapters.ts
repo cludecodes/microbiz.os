@@ -88,10 +88,13 @@ export function createCheckoutSession(env: Env, provider: BillingProvider, input
     const after = input.label
       ? "The invoice is marked paid only after an admin verifies the real receipt."
       : "The plan activates only after an admin verifies the real receipt.";
-    // Owner-configured Raast wallet shown in checkout instructions. Absent
-    // values keep the generic instructions unchanged (Payoneer included).
+    // Owner-configured Raast wallet + IBAN shown in checkout instructions.
+    // Absent values keep the generic instructions unchanged (Payoneer included).
     const payTo = provider === "raast" ? env.RAAST_PAY_TO?.trim() : "";
-    const target = payTo ? ` to ${payTo}` : "";
+    const iban = provider === "raast" ? env.RAAST_IBAN?.trim() : "";
+    const target = payTo || iban
+      ? ` to ${[payTo, iban ? `IBAN ${iban}` : ""].filter(Boolean).join(" (")}${iban && payTo ? ")" : ""}`
+      : "";
     return {
       mode: "manual",
       redirectUrl: null,

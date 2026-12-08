@@ -109,7 +109,7 @@ async function main() {
 
     // Owner-configured pay-to identifiers appear in manual instructions.
     const raast = await m("/checkout", "POST", { plan_id: "starter", provider: "raast" });
-    check("Raast checkout shows the configured pay-to number", raast.status === 201 && String(raast.json?.checkout?.instructions ?? "").includes("03044732782"), raast.json?.checkout?.instructions);
+    check("Raast checkout shows the configured pay-to number and IBAN", raast.status === 201 && String(raast.json?.checkout?.instructions ?? "").includes("03044732782") && String(raast.json?.checkout?.instructions ?? "").includes("PK48JCMA2209923044732782"), raast.json?.checkout?.instructions);
     const replay = await m("/checkout", "POST", { plan_id: "starter", provider: "bank", idempotency_key: key });
     check("idempotency key replays the same payment", replay.status === 200 && replay.json?.payment?.id === bankPay?.id && replay.json?.replayed === true, `got ${replay.status}`);
 

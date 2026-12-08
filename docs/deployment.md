@@ -40,8 +40,9 @@ npx wrangler secret put GUMROAD_LEAD_PRODUCT_URL
 # Encrypts payout-profile account details (AES-256-GCM). Generate once:
 #   openssl rand -base64 32
 npx wrangler secret put PAYOUT_ENCRYPTION_KEY
-# Raast pay-to wallet shown in manual checkout instructions (Raast only)
+# Raast pay-to wallet + IBAN shown in manual checkout instructions (Raast only)
 npx wrangler secret put RAAST_PAY_TO
+npx wrangler secret put RAAST_IBAN
 ```
 
 Checkout and webhooks fail closed (501/401) until these are configured; saving

@@ -144,8 +144,8 @@ journal therefore records `fee_minor = 0` and the fee is reconciled at payout
 1. Owner starts a bank/Raast/Payoneer checkout → `payments` row in
    `awaiting_confirmation` with a unique `MB-XXXXXXXX` reference (shown in the
    Billing UI and in the provider instructions). Raast instructions additionally
-   show the owner-configured pay-to wallet from `RAAST_PAY_TO`; Payoneer and bank
-   stay generic.
+   show the owner-configured pay-to wallet (`RAAST_PAY_TO`) and IBAN
+   (`RAAST_IBAN`); Payoneer and bank stay generic.
 2. Customer transfers the exact amount with that reference.
 3. A super admin checks the real bank statement and calls
    `POST /api/admin/payments/:id/confirm` with

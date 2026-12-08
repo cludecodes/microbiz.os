@@ -45,6 +45,7 @@ Live configuration (reusing sehatset's account, per owner instruction):
 | Digital permalink (`GUMROAD_DIGITAL_PRODUCT_URL`, `VITE_…`) | `https://gumroad.com/l/sehatset-appointment-payment` |
 | Lead permalink (`GUMROAD_LEAD_PRODUCT_URL`, `VITE_…`) | `https://gumroad.com/l/sehatset-lab-partner` |
 | Raast pay-to (`RAAST_PAY_TO`, Worker secret) | `03044732782` — Raast only; Payoneer stays generic |
+| Raast IBAN (`RAAST_IBAN`, Worker secret) | `PK48JCMA2209923044732782` — Raast only |
 
 Verified live without faking revenue: provider shows `configured: true`, a bad
 seller Ping returns 401, and checkout builds

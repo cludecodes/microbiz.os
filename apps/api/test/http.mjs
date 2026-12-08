@@ -145,6 +145,7 @@ export const TEST_PROVIDER_VARS = {
   GUMROAD_LEAD_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-lead",
   // Owner-configured manual pay-to identifiers used in checkout instructions.
   RAAST_PAY_TO: "03044732782",
+  RAAST_IBAN: "PK48JCMA2209923044732782",
 };
 
 export function bootWrangler(portNumber) {

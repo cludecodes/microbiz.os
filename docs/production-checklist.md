@@ -36,7 +36,22 @@ permalinks only, never a seller token or webhook secret.
 
 ## 3. Gumroad Dashboard
 
-1. Create/verify Pay-What-You-Want products for plans, digital products and
+Live configuration (reusing sehatset's account, per owner instruction):
+
+| Setting | Value |
+| ------- | ----- |
+| Seller id (Worker secret `GUMROAD_SELLER_ID`) | `7367341324343` |
+| Plan permalink (`GUMROAD_PRODUCT_URL`, `VITE_GUMROAD_PRODUCT_URL`) | `https://gumroad.com/l/sehatset-doctor-pro` |
+| Digital permalink (`GUMROAD_DIGITAL_PRODUCT_URL`, `VITE_…`) | `https://gumroad.com/l/sehatset-appointment-payment` |
+| Lead permalink (`GUMROAD_LEAD_PRODUCT_URL`, `VITE_…`) | `https://gumroad.com/l/sehatset-lab-partner` |
+
+Verified live without faking revenue: provider shows `configured: true`, a bad
+seller Ping returns 401, and checkout builds
+`https://gumroad.com/l/sehatset-doctor-pro?price=1500.00&wanted=true&payment_id=MB-…`.
+**A valid Ping was never sent to production in testing** — that would post a
+fake receipt to the ledger. Only a real Gumroad purchase should produce one.
+
+Manual step still required in the Gumroad Dashboard:
    leads (or one product with `price` overrides).
 2. Set the Ping URL to `https://microbiz-api.microbiz-os-cludecodes.workers.dev/api/webhooks/gumroad`
    (also reachable through the SPA proxy at `https://microbizos.vercel.app/api/webhooks/gumroad`).

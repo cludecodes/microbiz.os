@@ -308,6 +308,7 @@ invoiceRoutes.post("/:workspaceId/:documentId/payment-link", async (c) => {
         currency: doc.currency,
         planName: doc.number,
         label: `invoice ${doc.number}`,
+        productKind: "plan",
       });
     } catch (err) {
       if (!(err instanceof PaymentProviderNotConfigured)) throw err;
@@ -324,6 +325,7 @@ invoiceRoutes.post("/:workspaceId/:documentId/payment-link", async (c) => {
       currency: doc.currency,
       planName: doc.number,
       label: `invoice ${doc.number}`,
+      productKind: "plan",
     });
   } catch (err) {
     if (err instanceof PaymentProviderNotConfigured) {

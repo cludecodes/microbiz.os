@@ -5,6 +5,13 @@
 SAFEPAY_WEBHOOK_SECRET=local-sandbox-replace-me
 LEMON_SQUEEZY_WEBHOOK_SECRET=local-sandbox-replace-me
 
+# Gumroad (sehatset-style): seller id authenticates Ping webhooks; permalinks
+# are public. Leave empty to keep Gumroad disabled (fail closed).
+GUMROAD_SELLER_ID=
+GUMROAD_PRODUCT_URL=
+GUMROAD_DIGITAL_PRODUCT_URL=
+GUMROAD_LEAD_PRODUCT_URL=
+
 # Hosted checkout payment-link templates (one link per plan, created in the
 # provider dashboard). The app appends the payment reference as a query param.
 # Leave empty to keep hosted checkout disabled (fail closed).

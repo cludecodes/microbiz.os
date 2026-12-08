@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
+import { GumroadCheckoutButton } from "../components/GumroadCheckoutButton";
+import { GUMROAD_LINKS } from "../lib/gumroad";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Select, Table } from "../components/ui";
 
 type PurchaseStatus = "awaiting_payment" | "delivered" | "canceled";
@@ -68,7 +70,7 @@ function fmtDate(iso: string | null): string {
 }
 
 export default function DigitalDownloads() {
-  const { workspaces } = useAuth();
+  const { workspaces, user } = useAuth();
   const [wsIndex, setWsIndex] = useState(0);
   const ws = workspaces[wsIndex] ?? workspaces[0];
 
@@ -308,6 +310,19 @@ export default function DigitalDownloads() {
                 <td>{fmtMoney(pu.price_minor, pu.currency)}</td>
                 <td className="text-sm">
                   {pu.payment_provider ? `${PAYMENT_LABEL[pu.payment_provider] ?? pu.payment_provider} · ${pu.payment_status ?? "—"}` : "—"}
+                  {pu.payment_provider === "gumroad" && pu.payment_status === "awaiting_confirmation" && pu.provider_txn_ref && (
+                    <span className="mt-1 block">
+                      <GumroadCheckoutButton
+                        productUrl={GUMROAD_LINKS.digital}
+                        amountMinor={pu.price_minor}
+                        reference={pu.provider_txn_ref}
+                        email={pu.buyer_email}
+                        userId={user?.id}
+                        workspaceId={ws?.id}
+                        label="Pay now"
+                      />
+                    </span>
+                  )}
                 </td>
                 <td>
                   <Badge tone={STATUS_TONE[pu.status]}>{pu.status === "delivered" ? "Delivered" : pu.status === "canceled" ? "Canceled" : "Awaiting payment"}</Badge>

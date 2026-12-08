@@ -250,6 +250,25 @@ Delivery rules (safety rails):
 | ------ | ---------------------------- | ----------------------------------- |
 | POST   | `/api/webhooks/safepay`      | `X-SFPY-Signature` HMAC-SHA256 hex  |
 | POST   | `/api/webhooks/lemonsqueezy` | `X-Signature` HMAC-SHA256 hex       |
+| POST   | `/api/webhooks/gumroad`      | form-encoded Ping; `seller_id` must equal `GUMROAD_SELLER_ID` |
+
+Gumroad Ping (port of sehatset's contract):
+
+- `application/x-www-form-urlencoded` server-to-server POST, no session/CSRF.
+- Seller id is the only authentication: missing secret or mismatch → 401 and an
+  audited `gumroad.webhook_invalid_seller` event. Buyer identifiers (email/
+  user_id) are never written to audit rows.
+- We send `url_params[payment_id]` (our transfer reference) in the Gumroad
+  overlay link; the handler matches it (or the sale id) to an existing Gumroad
+  payment and calls the same authoritative `confirmPayment` path as the
+  signed providers — so a Ping activates the plan, posts the ledger, delivers
+  digital purchases / purchased leads and mints pending affiliate commissions.
+- Replays are idempotent (one journal, one delivery, one commission). Refund,
+  chargeback and cancellation notices are audited but never un-confirm a
+  receipt; reversals still require admin reconciliation, as with every provider.
+- Configure `GUMROAD_SELLER_ID` plus `GUMROAD_PRODUCT_URL` (plan),
+  `GUMROAD_DIGITAL_PRODUCT_URL` and `GUMROAD_LEAD_PRODUCT_URL` as Worker
+  secrets/vars, and the matching `VITE_GUMROAD_*_URL` values on the web app.
 
 Processing order (fail closed at every step):
 

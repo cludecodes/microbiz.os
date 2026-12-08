@@ -14,7 +14,7 @@ import { z } from "zod";
 import type { CurrencyCode } from "./money";
 import type { LedgerPosting } from "./ledger";
 
-export const BILLING_PROVIDERS = ["safepay", "lemonsqueezy", "bank", "raast", "payoneer"] as const;
+export const BILLING_PROVIDERS = ["safepay", "lemonsqueezy", "gumroad", "bank", "raast", "payoneer"] as const;
 export type BillingProvider = (typeof BILLING_PROVIDERS)[number];
 
 export interface ProviderCapability {
@@ -43,6 +43,13 @@ export const PROVIDER_CAPABILITIES: Record<BillingProvider, ProviderCapability> 
     mode: "hosted",
     secretEnv: "LEMON_SQUEEZY_WEBHOOK_SECRET",
     description: "International cards via Lemon Squeezy (merchant of record fees apply).",
+  },
+  gumroad: {
+    label: "Gumroad",
+    currencies: ["PKR", "USD"],
+    mode: "hosted",
+    secretEnv: "GUMROAD_SELLER_ID",
+    description: "Gumroad overlay checkout; a signed-in Ping (seller_id validated) confirms the sale.",
   },
   bank: {
     label: "Bank transfer",

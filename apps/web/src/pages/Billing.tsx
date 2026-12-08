@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
+import { GumroadCheckoutButton } from "../components/GumroadCheckoutButton";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Select, Table, cx } from "../components/ui";
 import { formatMoney, type CurrencyCode } from "@microbiz/shared";
 
@@ -117,7 +118,7 @@ const SETTLEMENT_TONE: Record<string, "slate" | "green" | "amber" | "rose"> = {
 };
 
 export default function Billing() {
-  const { workspaces } = useAuth();
+  const { workspaces, user } = useAuth();
   const ws = workspaces[0];
   const [data, setData] = useState<BillingData | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -434,14 +435,28 @@ export default function Billing() {
         <Card title="Checkout in progress" className="mt-5">
           <p className="text-sm text-slate-600 dark:text-slate-300">{checkout.checkout?.instructions}</p>
           {checkout.checkout?.redirectUrl && (
-            <a
-              href={checkout.checkout.redirectUrl}
-              target="_blank"
-              rel="noreferrer"
-              className="mt-3 inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
-            >
-              Open secure checkout →
-            </a>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {checkout.payment.provider === "gumroad" ? (
+                <GumroadCheckoutButton
+                  productUrl={checkout.checkout.redirectUrl}
+                  amountMinor={checkout.payment.amount_minor}
+                  reference={checkout.payment.provider_txn_ref ?? ""}
+                  email={user?.email}
+                  userId={user?.id}
+                  workspaceId={ws?.id}
+                  label="Open Gumroad checkout →"
+                />
+              ) : (
+              <a
+                href={checkout.checkout.redirectUrl}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-block rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700"
+              >
+                Open secure checkout →
+              </a>
+              )}
+            </div>
           )}
           <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
             <span className="text-slate-500">Reference</span>

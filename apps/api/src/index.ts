@@ -19,6 +19,7 @@ import { referralRoutes } from "./routes/referrals";
 import { commissionRoutes } from "./routes/commissions";
 import { digitalRoutes, digitalPublicRoutes } from "./routes/digital";
 import { leadMarketRoutes } from "./routes/leadmarket";
+import { gumroadRoutes } from "./routes/gumroad";
 
 const app = new Hono<{ Bindings: Env }>();
 
@@ -104,6 +105,7 @@ app.route("/api/pdftools/:workspaceId", pdfToolsRoutes); // /api/pdftools/:works
 app.route("/api/public", qrMenuPublicRoutes); // /api/public/qrmenu/:workspaceId — behind the QR sticker, no auth
 app.route("/api/public", digitalPublicRoutes); // /api/public/digital/:workspaceId/:purchaseId — token-gated delivery
 app.route("/api/admin", adminRoutes); // /api/admin/*
+app.route("/api/webhooks/gumroad", gumroadRoutes); // form-encoded Ping, seller_id auth (CSRF-exempt)
 app.route("/api", webhookRoutes); // /api/webhooks/* — provider signature auth
 
 export default app;

@@ -254,6 +254,7 @@ leadMarketRoutes.post("/purchases", async (c) => {
       currency: listing.currency,
       planName: "lead purchase",
       label: `lead listing ${listing.id}`,
+      productKind: "lead",
     });
   } catch (err) {
     if (err instanceof PaymentProviderNotConfigured) {

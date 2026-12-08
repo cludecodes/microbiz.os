@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../lib/apiClient";
 import { useAuth } from "../lib/authContext";
+import { GumroadCheckoutButton } from "../components/GumroadCheckoutButton";
+import { GUMROAD_LINKS } from "../lib/gumroad";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Select, Table } from "../components/ui";
 
 type ListingStatus = "active" | "sold" | "removed";
@@ -40,6 +42,7 @@ interface LeadPurchase {
   contact_phone: string | null;
   payment_provider: string | null;
   payment_status: string | null;
+  provider_txn_ref: string | null;
 }
 
 const STATUS_TONE: Record<PurchaseStatus, "slate" | "green" | "amber" | "rose"> = {
@@ -65,7 +68,7 @@ function fmtDate(iso: string | null): string {
 }
 
 export default function LeadMarketplace() {
-  const { workspaces } = useAuth();
+  const { workspaces, user } = useAuth();
   const [wsIndex, setWsIndex] = useState(0);
   const ws = workspaces[wsIndex] ?? workspaces[0];
 
@@ -251,7 +254,22 @@ export default function LeadMarketplace() {
                 <td>{p.seller_workspace_name}</td>
                 <td><Badge tone={p.qualification_score >= 70 ? "green" : "slate"}>score {p.qualification_score}</Badge></td>
                 <td>{fmtMoney(p.price_minor, p.currency)}</td>
-                <td className="text-sm">{p.payment_provider ? `${p.payment_provider} · ${p.payment_status ?? "—"}` : "—"}</td>
+                <td className="text-sm">
+                  {p.payment_provider ? `${p.payment_provider} · ${p.payment_status ?? "—"}` : "—"}
+                  {p.payment_provider === "gumroad" && p.payment_status === "awaiting_confirmation" && p.provider_txn_ref && (
+                    <span className="mt-1 block">
+                      <GumroadCheckoutButton
+                        productUrl={GUMROAD_LINKS.lead}
+                        amountMinor={p.price_minor}
+                        reference={p.provider_txn_ref}
+                        email={user?.email}
+                        userId={user?.id}
+                        workspaceId={ws?.id}
+                        label="Pay now"
+                      />
+                    </span>
+                  )}
+                </td>
                 <td><Badge tone={STATUS_TONE[p.status]}>{p.status === "delivered" ? "Delivered" : p.status === "canceled" ? "Canceled" : "Awaiting payment"}</Badge></td>
                 <td className="text-sm">
                   {p.status === "delivered" ? (

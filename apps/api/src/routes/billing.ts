@@ -171,6 +171,7 @@ billingRoutes.post("/workspace/:workspaceId/checkout", async (c) => {
           amountMinor: existing.amount_minor,
           currency: existing.currency,
           planName: plan?.name ?? existing.plan_id,
+          productKind: "plan",
         });
       } catch (err) {
         if (!(err instanceof PaymentProviderNotConfigured)) throw err;
@@ -206,6 +207,7 @@ billingRoutes.post("/workspace/:workspaceId/checkout", async (c) => {
       amountMinor: plan.price_minor,
       currency: plan.currency,
       planName: plan.name,
+      productKind: "plan",
     });
   } catch (err) {
     if (err instanceof PaymentProviderNotConfigured) {

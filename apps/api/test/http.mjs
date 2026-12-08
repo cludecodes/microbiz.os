@@ -137,6 +137,11 @@ export const TEST_PROVIDER_VARS = {
   LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE: "https://test-store.lemonsqueezy.com/buy/test-variant",
   // base64("0123456789abcdef0123456789abcdef") — test-only AES-256 key.
   PAYOUT_ENCRYPTION_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
+  // Gumroad Ping parity with sehatset (test-only seller id + permalinks).
+  GUMROAD_SELLER_ID: "test-seller-123",
+  GUMROAD_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-plan",
+  GUMROAD_DIGITAL_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-digital",
+  GUMROAD_LEAD_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-lead",
 };
 
 export function bootWrangler(portNumber) {

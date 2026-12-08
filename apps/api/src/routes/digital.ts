@@ -258,6 +258,7 @@ digitalRoutes.post("/purchases", async (c) => {
       currency: product.currency,
       planName: product.name,
       label: `digital ${product.name}`,
+      productKind: "digital",
     });
   } catch (err) {
     if (err instanceof PaymentProviderNotConfigured) {

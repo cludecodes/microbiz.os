@@ -10,6 +10,7 @@ fakes a successful payment.
 | -------- | ---- | ---------- | ----------------- | ---------------- |
 | Safepay | hosted | PKR | signed webhook (`X-SFPY-Signature`) | `SAFEPAY_WEBHOOK_SECRET`, `SAFEPAY_CHECKOUT_URL_TEMPLATE` |
 | Lemon Squeezy | hosted | USD | signed webhook (`X-Signature`) | `LEMON_SQUEEZY_WEBHOOK_SECRET`, `LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE` |
+| Gumroad | hosted | PKR, USD | form-encoded Ping, `seller_id` validated | `GUMROAD_SELLER_ID`, `GUMROAD_PRODUCT_URL` / `_DIGITAL_` / `_LEAD_` |
 | Bank transfer | manual | PKR | super-admin reconciliation | none |
 | Raast | manual | PKR | super-admin reconciliation | none |
 | Payoneer | manual | USD | super-admin reconciliation | none |
@@ -54,6 +55,32 @@ with the missing environment variable named. There is no fallback/fake URL.
 Starting the checkout through the provider's server API (instead of a static
 payment link) is a later enhancement and is flagged for approval because it
 requires live credentials plus a sandbox round-trip.
+
+## Gumroad checkout + Ping (sehatset-style port)
+
+Public permalinks are configured as Worker vars (`GUMROAD_SELLER_ID`,
+`GUMROAD_PRODUCT_URL` for plans, `GUMROAD_DIGITAL_PRODUCT_URL`,
+`GUMROAD_LEAD_PRODUCT_URL`) and matching `VITE_GUMROAD_*_URL` values on the web
+app. The worker builds a Pay-What-You-Want link with `price`, `wanted=true` and
+`payment_id=<our reference>`; the browser adds signed-in identity fields
+(`email`, `user_id`, `workspace_id`) and opens Gumroad's overlay widget
+(`https://gumroad.com/js/gumroad.js`, `data-gumroad-single-product="true"`).
+With no seller id/permalink the provider fails closed (501).
+
+`POST /api/webhooks/gumroad` accepts a form-encoded Ping:
+
+```text
+seller_id=..., permalink=https://gumroad.com/l/<slug>, order_id=GR-...,
+url_params[payment_id]=GR-XXXXXXXX, url_params[user_id]=...
+```
+
+- Missing/mismatched `seller_id` → 401 + audited event; **no buyer PII is
+  logged**. `url_params[...]` bracket keys and JSON `url_params` are supported.
+- A paid Ping calls the same `confirmPayment` used by signed providers:
+  guarded status update → plan activation → balanced journal → digital/lead
+  delivery → pending 10% affiliate commission. Replays are idempotent.
+- Refund/chargeback/cancellation Pings are acknowledged and audited but never
+  un-confirm a receipt; admin reconciliation handles reversals.
 
 ## Webhook contracts
 

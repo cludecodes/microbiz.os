@@ -11,6 +11,11 @@ export interface Env {
   // Owner-configured payment-link templates (one link per plan, sandbox first).
   SAFEPAY_CHECKOUT_URL_TEMPLATE?: string;
   LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE?: string;
+  // Gumroad overlay checkout + Ping webhook (seller_id is the only auth).
+  GUMROAD_SELLER_ID?: string;
+  GUMROAD_PRODUCT_URL?: string;
+  GUMROAD_DIGITAL_PRODUCT_URL?: string;
+  GUMROAD_LEAD_PRODUCT_URL?: string;
   // 32-byte base64 key for AES-256-GCM encrypted payout-profile details.
   // Without it, writing payout profiles fails closed with 501.
   PAYOUT_ENCRYPTION_KEY?: string;

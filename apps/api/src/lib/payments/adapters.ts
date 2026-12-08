@@ -37,6 +37,8 @@ export interface CheckoutInput {
   planName: string;
   /** Optional human label used in manual instructions, e.g. "invoice INV-0001". */
   label?: string;
+  /** Gumroad product URL to use (one owner-configured permalink per sale type). */
+  productKind?: "plan" | "digital" | "lead";
 }
 
 export interface CheckoutSession {
@@ -47,10 +49,32 @@ export interface CheckoutSession {
 
 export function isProviderConfigured(env: Env, provider: BillingProvider): boolean {
   if (provider === "bank" || provider === "raast" || provider === "payoneer") return true;
+  if (provider === "gumroad") return gumroadProductUrl(env, "plan") !== null && Boolean(env.GUMROAD_SELLER_ID);
   if (provider === "safepay") {
     return Boolean(env.SAFEPAY_WEBHOOK_SECRET && env.SAFEPAY_CHECKOUT_URL_TEMPLATE);
   }
   return Boolean(env.LEMON_SQUEEZY_WEBHOOK_SECRET && env.LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE);
+}
+
+/** Owner-configured Gumroad permalinks. Placeholder URLs are treated as
+ *  unconfigured (fail closed — no fake checkout link). */
+export function gumroadProductUrl(env: Env, kind: "plan" | "digital" | "lead"): string | null {
+  const value =
+    kind === "digital"
+      ? env.GUMROAD_DIGITAL_PRODUCT_URL
+      : kind === "lead"
+        ? env.GUMROAD_LEAD_PRODUCT_URL
+        : env.GUMROAD_PRODUCT_URL;
+  if (!value) return null;
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.endsWith("/l/")) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:") return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }
 
 export function createCheckoutSession(env: Env, provider: BillingProvider, input: CheckoutInput): CheckoutSession {
@@ -78,6 +102,21 @@ export function createCheckoutSession(env: Env, provider: BillingProvider, input
       provider,
       "webhook secret and checkout URL template must be configured before hosted checkout is enabled"
     );
+  }
+
+  if (provider === "gumroad") {
+    const base = gumroadProductUrl(env, input.productKind ?? "plan")!;
+    const url = new URL(base);
+    // Pay-What-You-Want: the browser adds email/user_id/workspace_id at click
+    // time; the reference comes back in Ping as url_params[payment_id].
+    url.searchParams.set("price", (Math.trunc(input.amountMinor) / 100).toFixed(2));
+    url.searchParams.set("wanted", "true");
+    url.searchParams.set("payment_id", input.reference);
+    return {
+      mode: "hosted",
+      redirectUrl: url.toString(),
+      instructions: "Complete payment on Gumroad. Your plan/sale activates after Gumroad's Ping webhook confirms it.",
+    };
   }
 
   const template =
@@ -216,11 +255,99 @@ export function parseLemonSqueezyEvent(rawBody: string): ParseResult {
       providerTxnRef: asString(data.id),
       amountMinor: asMinor(attrs.total),
       currency: asCurrency(attrs.currency),
-      // Lemon Squeezy is merchant of record; its fee is deducted at payout,
-      // not itemized per order webhook. Recorded as 0 here, reconciled on payout.
       feeMinor: 0,
       status,
       raw: payload,
     },
+  };
+}
+
+// ------------------------------------------------------------- gumroad ping
+
+/** Gumroad Ping is a form-encoded server-to-server POST (never a browser
+ *  request). Seller identity is the only authentication. Buyer identifiers
+ *  are parsed for matching/claiming but NEVER written to audit rows. */
+export interface GumroadPing {
+  sellerId: string;
+  /** Product permalink slug, e.g. `microbiz-starter`. */
+  permalink: string;
+  /** Gumroad sale/order id (provider-side transaction id). */
+  orderId: string;
+  subscriptionId: string;
+  productId: string;
+  email: string;
+  userId: string;
+  /** Our payment reference, sent as url_params[payment_id] in the checkout link. */
+  paymentRef: string;
+  refunded: boolean;
+  chargebacked: boolean;
+  cancelled: boolean;
+  ended: boolean;
+}
+
+function pingText(value: FormDataEntryValue | null): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function pingTruthy(value: FormDataEntryValue | null): boolean {
+  const text = pingText(value).toLowerCase();
+  return Boolean(text) && !["false", "0", "no", "off", "null"].includes(text);
+}
+
+function slugOf(value: string): string {
+  if (!value) return "";
+  try {
+    return new URL(value).pathname.split("/").filter(Boolean).pop() ?? "";
+  } catch {
+    return value.replace(/^.*\//, "");
+  }
+}
+
+export function parseGumroadPing(form: FormData): GumroadPing {
+  const value = (name: string) => form.get(name);
+  const param = (name: string): string => {
+    const bracket = value(`url_params[${name}]`);
+    if (pingText(bracket)) return pingText(bracket);
+    const camel = value(`urlParams[${name}]`);
+    if (pingText(camel)) return pingText(camel);
+    const raw = pingText(value("url_params"));
+    if (raw) {
+      try {
+        const parsed: unknown = JSON.parse(raw);
+        if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+          const field = (parsed as Record<string, unknown>)[name];
+          if (typeof field === "string" && field.trim()) return field.trim();
+        }
+      } catch {
+        // Malformed metadata is ignored; bracket keys above still work.
+      }
+    }
+    return "";
+  };
+  const first = (...values: string[]) => values.find((v) => Boolean(v)) ?? "";
+
+  return {
+    sellerId: pingText(value("seller_id")) || pingText(value("sellerId")),
+    permalink: slugOf(
+      first(pingText(value("permalink")), pingText(value("product_permalink")), param("permalink"))
+    ),
+    orderId: first(
+      pingText(value("order_id")),
+      param("order_id"),
+      pingText(value("id")),
+      pingText(value("sale_id"))
+    ),
+    subscriptionId: first(pingText(value("subscription_id")), param("subscription_id")),
+    productId: first(pingText(value("product_id")), param("product_id")),
+    email: first(pingText(value("email")), pingText(value("buyer_email")), param("email")).toLowerCase(),
+    userId: first(param("user_id"), param("user_id[]"), pingText(value("user_id"))),
+    paymentRef: first(param("payment_id"), pingText(value("payment_id"))),
+    refunded: pingTruthy(value("refunded")) || pingTruthy(value("refunded_at")),
+    chargebacked: pingTruthy(value("chargebacked")) || pingTruthy(value("chargebacked_at")),
+    cancelled:
+      pingTruthy(value("cancelled")) ||
+      pingTruthy(value("cancelled_at")) ||
+      pingTruthy(value("subscription_cancelled_at")),
+    ended: pingTruthy(value("ended")) || pingTruthy(value("ended_at")),
   };
 }

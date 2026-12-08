@@ -16,14 +16,28 @@ import { req, check, registerUser, setPort, BASE, clearLocalRateLimits, bootWran
 const PORT = 9800 + (Date.now() % 40);
 const SELLER = "test-seller-123";
 
-/** Gumroad Ping is form-encoded and CSRF-exempt — send it raw. */
+async function sign(body) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode("test-gumroad-webhook-secret"),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body)));
+  return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+/** Gumroad Ping is form-encoded and CSRF-exempt — send it raw and signed. */
 async function ping(fields) {
   for (let attempt = 0; ; attempt++) {
     try {
+      const body = new URLSearchParams(fields).toString();
       const res = await fetch(`${BASE()}/api/webhooks/gumroad`, {
         method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded", Accept: "application/json" },
-        body: new URLSearchParams(fields).toString(),
+        headers: {
+          "Content-Type": "application/x-www-form-urlencoded",
+          Accept: "application/json",
+          "X-Gumroad-Signature": await sign(body),
+        },
+        body,
       });
       const json = res.headers.get("content-type")?.includes("application/json") ? await res.json() : null;
       return { status: res.status, json };
@@ -70,6 +84,14 @@ async function main() {
     // ---- seller authentication -------------------------------------------------
     const badPing = await ping({ seller_id: "attacker", "url_params[payment_id]": reference, order_id: "ORD-1" });
     check("Ping with wrong seller id is rejected (401)", badPing.status === 401, `got ${badPing.status}`);
+
+    // Signature check fails closed before any seller/payment processing.
+    const badSig = await fetch(`${BASE()}/api/webhooks/gumroad`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Gumroad-Signature": "deadbeef" },
+      body: `seller_id=${SELLER}&order_id=ORD-1`,
+    });
+    check("Ping with invalid signature is rejected (401)", badSig.status === 401, `got ${badSig.status}`);
 
     const preMe = await req("api/auth/me", { jar: A.jar });
     check("plan not activated before Ping", preMe.json?.workspaces?.[0]?.plan_id === "free", JSON.stringify(preMe.json?.workspaces?.[0]));

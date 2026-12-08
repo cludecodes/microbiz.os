@@ -31,6 +31,8 @@ npx wrangler secret put SAFEPAY_CHECKOUT_URL_TEMPLATE
 npx wrangler secret put LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE
 # Gumroad (sehatset-style): seller id authenticates Ping; public permalinks
 npx wrangler secret put GUMROAD_SELLER_ID
+# Optional: HMAC-SHA256 verification of Ping signatures over the raw body
+npx wrangler secret put GUMROAD_WEBHOOK_SECRET
 # Permalinks may also be set as plain vars with `wrangler deploy --var`
 npx wrangler secret put GUMROAD_PRODUCT_URL
 npx wrangler secret put GUMROAD_DIGITAL_PRODUCT_URL
@@ -38,6 +40,8 @@ npx wrangler secret put GUMROAD_LEAD_PRODUCT_URL
 # Encrypts payout-profile account details (AES-256-GCM). Generate once:
 #   openssl rand -base64 32
 npx wrangler secret put PAYOUT_ENCRYPTION_KEY
+# Raast pay-to wallet shown in manual checkout instructions (Raast only)
+npx wrangler secret put RAAST_PAY_TO
 ```
 
 Checkout and webhooks fail closed (501/401) until these are configured; saving

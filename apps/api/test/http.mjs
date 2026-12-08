@@ -139,9 +139,12 @@ export const TEST_PROVIDER_VARS = {
   PAYOUT_ENCRYPTION_KEY: "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=",
   // Gumroad Ping parity with sehatset (test-only seller id + permalinks).
   GUMROAD_SELLER_ID: "test-seller-123",
+  GUMROAD_WEBHOOK_SECRET: "test-gumroad-webhook-secret",
   GUMROAD_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-plan",
   GUMROAD_DIGITAL_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-digital",
   GUMROAD_LEAD_PRODUCT_URL: "https://gumroad.com/l/microbiz-test-lead",
+  // Owner-configured manual pay-to identifiers used in checkout instructions.
+  RAAST_PAY_TO: "03044732782",
 };
 
 export function bootWrangler(portNumber) {

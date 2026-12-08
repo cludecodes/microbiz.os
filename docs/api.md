@@ -255,9 +255,14 @@ Delivery rules (safety rails):
 Gumroad Ping (port of sehatset's contract):
 
 - `application/x-www-form-urlencoded` server-to-server POST, no session/CSRF.
-- Seller id is the only authentication: missing secret or mismatch → 401 and an
+- Seller id is always required: missing/mismatched `seller_id` → 401 and an
   audited `gumroad.webhook_invalid_seller` event. Buyer identifiers (email/
   user_id) are never written to audit rows.
+- Optional `GUMROAD_WEBHOOK_SECRET` enables HMAC-SHA256 verification over the
+  raw form body (headers `X-Gumroad-Signature`, `X-Signature` or
+  `X-Hub-Signature-256`, hex or `sha256=<hex>`). With the secret set, missing or
+  invalid signatures → 401 + `gumroad.webhook_invalid_signature`; without it the
+  seller-id-only mode stays compatible with sehatset.
 - We send `url_params[payment_id]` (our transfer reference) in the Gumroad
   overlay link; the handler matches it (or the sale id) to an existing Gumroad
   payment and calls the same authoritative `confirmPayment` path as the

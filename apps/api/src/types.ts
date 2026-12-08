@@ -11,8 +11,12 @@ export interface Env {
   // Owner-configured payment-link templates (one link per plan, sandbox first).
   SAFEPAY_CHECKOUT_URL_TEMPLATE?: string;
   LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE?: string;
+  // Owner-configured manual pay-to identifier (Raast wallet) shown in checkout instructions.
+  RAAST_PAY_TO?: string;
   // Gumroad overlay checkout + Ping webhook (seller_id is the only auth).
   GUMROAD_SELLER_ID?: string;
+  /** Optional HMAC-SHA256 secret for signed Pings; seller_id still required. */
+  GUMROAD_WEBHOOK_SECRET?: string;
   GUMROAD_PRODUCT_URL?: string;
   GUMROAD_DIGITAL_PRODUCT_URL?: string;
   GUMROAD_LEAD_PRODUCT_URL?: string;

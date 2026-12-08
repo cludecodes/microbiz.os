@@ -88,11 +88,15 @@ export function createCheckoutSession(env: Env, provider: BillingProvider, input
     const after = input.label
       ? "The invoice is marked paid only after an admin verifies the real receipt."
       : "The plan activates only after an admin verifies the real receipt.";
+    // Owner-configured Raast wallet shown in checkout instructions. Absent
+    // values keep the generic instructions unchanged (Payoneer included).
+    const payTo = provider === "raast" ? env.RAAST_PAY_TO?.trim() : "";
+    const target = payTo ? ` to ${payTo}` : "";
     return {
       mode: "manual",
       redirectUrl: null,
       instructions:
-        `Send ${formatMoney(input.amountMinor, input.currency)} for ${subject} via ${cap.label}, ` +
+        `Send ${formatMoney(input.amountMinor, input.currency)} for ${subject}${target} via ${cap.label}, ` +
         `using reference ${input.reference}. ${after}`,
     };
   }
@@ -285,6 +289,13 @@ export interface GumroadPing {
   ended: boolean;
 }
 
+/** The parser only needs `.get(name)` — FormData and URLSearchParams both
+ *  satisfy this, so the route can verify a signature on the RAW body first and
+ *  parse the same bytes without re-reading the request stream. */
+export interface PingFields {
+  get(name: string): FormDataEntryValue | null;
+}
+
 function pingText(value: FormDataEntryValue | null): string {
   return typeof value === "string" ? value.trim() : "";
 }
@@ -303,7 +314,36 @@ function slugOf(value: string): string {
   }
 }
 
-export function parseGumroadPing(form: FormData): GumroadPing {
+/**
+ * Verify a signed Ping: HMAC-SHA256 over the RAW form body. Accepts a bare
+ * 64-hex digest or `sha256=<hex>` (GitHub-style). Timing-safe comparison.
+ * When no secret is configured the webhook stays in sehatset's seller_id-only
+ * mode; a configured secret fails closed if the header is missing/wrong.
+ */
+export async function verifyGumroadSignature(
+  secret: string,
+  rawBody: string,
+  signatureHeader: string | null
+): Promise<boolean> {
+  const provided = (signatureHeader ?? "").trim().replace(/^sha256=/i, "").toLowerCase();
+  if (!/^[0-9a-f]{64}$/.test(provided)) return false;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const bytes = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(rawBody)));
+  const expected = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+  let diff = provided.length ^ expected.length;
+  for (let i = 0; i < Math.max(provided.length, expected.length); i++) {
+    diff |= (provided.charCodeAt(i) || 0) ^ (expected.charCodeAt(i) || 0);
+  }
+  return diff === 0;
+}
+
+export function parseGumroadPing(form: PingFields): GumroadPing {
   const value = (name: string) => form.get(name);
   const param = (name: string): string => {
     const bracket = value(`url_params[${name}]`);

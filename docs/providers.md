@@ -76,6 +76,10 @@ url_params[payment_id]=GR-XXXXXXXX, url_params[user_id]=...
 
 - Missing/mismatched `seller_id` → 401 + audited event; **no buyer PII is
   logged**. `url_params[...]` bracket keys and JSON `url_params` are supported.
+- Optional `GUMROAD_WEBHOOK_SECRET` adds HMAC-SHA256 verification over the raw
+  body (`X-Gumroad-Signature` / `X-Signature` / `X-Hub-Signature-256`, hex or
+  `sha256=<hex>`); missing/invalid signature → 401. Without the secret the
+  seller-id-only mode remains sehatset-compatible.
 - A paid Ping calls the same `confirmPayment` used by signed providers:
   guarded status update → plan activation → balanced journal → digital/lead
   delivery → pending 10% affiliate commission. Replays are idempotent.
@@ -139,7 +143,9 @@ journal therefore records `fee_minor = 0` and the fee is reconciled at payout
 
 1. Owner starts a bank/Raast/Payoneer checkout → `payments` row in
    `awaiting_confirmation` with a unique `MB-XXXXXXXX` reference (shown in the
-   Billing UI and in the provider instructions).
+   Billing UI and in the provider instructions). Raast instructions additionally
+   show the owner-configured pay-to wallet from `RAAST_PAY_TO`; Payoneer and bank
+   stay generic.
 2. Customer transfers the exact amount with that reference.
 3. A super admin checks the real bank statement and calls
    `POST /api/admin/payments/:id/confirm` with

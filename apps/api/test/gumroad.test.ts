@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { parseGumroadPing } from "../src/lib/payments/adapters";
+import { parseGumroadPing, verifyGumroadSignature } from "../src/lib/payments/adapters";
 
 function form(fields: Record<string, string>): FormData {
   const f = new FormData();
@@ -57,5 +57,20 @@ describe("Gumroad Ping parser", () => {
     expect(ping.ended).toBe(false);
     expect(ping.paymentRef).toBe("");
     expect(ping.permalink).toBe("");
+  });
+});
+
+describe("Gumroad Ping signature", () => {
+  const secret = "test-gumroad-webhook-secret";
+  const body = "seller_id=123&url_params%5Bpayment_id%5D=GR-1";
+
+  it("accepts a correct HMAC-SHA256 (bare or sha256= prefixed)", async () => {
+    const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
+    const digest = Array.from(new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(body))), (b) => b.toString(16).padStart(2, "0")).join("");
+    expect(await verifyGumroadSignature(secret, body, digest)).toBe(true);
+    expect(await verifyGumroadSignature(secret, body, `sha256=${digest.toUpperCase()}`)).toBe(true);
+    expect(await verifyGumroadSignature(secret, `${body}x`, digest)).toBe(false);
+    expect(await verifyGumroadSignature(secret, body, "deadbeef")).toBe(false);
+    expect(await verifyGumroadSignature(secret, body, null)).toBe(false);
   });
 });

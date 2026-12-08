@@ -85,10 +85,19 @@ async function main() {
       body: JSON.stringify({ id: "evt-1", event: "payment.succeeded", data: {} }),
     });
     check("unsigned Safepay webhook rejected (401)", noSig.status === 401, `got ${noSig.status}`);
+    const badBody = "seller_id=intruder&order_id=ORD-1";
+    const key = await crypto.subtle.importKey(
+      "raw", new TextEncoder().encode("test-gumroad-webhook-secret"),
+      { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+    );
+    const sig = Array.from(
+      new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(badBody))),
+      (b) => b.toString(16).padStart(2, "0")
+    ).join("");
     const badGumroad = await fetch(`${BASE()}/api/webhooks/gumroad`, {
       method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: "seller_id=intruder&order_id=ORD-1",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "X-Gumroad-Signature": sig },
+      body: badBody,
     });
     check("Gumroad Ping with wrong seller rejected (401)", badGumroad.status === 401, `got ${badGumroad.status}`);
 

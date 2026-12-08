@@ -107,6 +107,9 @@ async function main() {
     check("payment starts awaiting_confirmation", bankPay?.status === "awaiting_confirmation");
     check("amount equals plan price in minor units", bankPay?.amount_minor === 150000, `got ${bankPay?.amount_minor}`);
 
+    // Owner-configured pay-to identifiers appear in manual instructions.
+    const raast = await m("/checkout", "POST", { plan_id: "starter", provider: "raast" });
+    check("Raast checkout shows the configured pay-to number", raast.status === 201 && String(raast.json?.checkout?.instructions ?? "").includes("03044732782"), raast.json?.checkout?.instructions);
     const replay = await m("/checkout", "POST", { plan_id: "starter", provider: "bank", idempotency_key: key });
     check("idempotency key replays the same payment", replay.status === 200 && replay.json?.payment?.id === bankPay?.id && replay.json?.replayed === true, `got ${replay.status}`);
 
@@ -309,6 +312,12 @@ async function main() {
     check("Lemon Squeezy checkout for USD workspace (201)", usdCheckout.status === 201, `got ${usdCheckout.status}`);
     const lsPay = usdCheckout.json?.payment;
     check("Lemon Squeezy URL carries the reference", (usdCheckout.json?.checkout?.redirectUrl ?? "").includes(encodeURIComponent(lsPay?.provider_txn_ref ?? "x")));
+
+    const payoneer = await req(`api/billing/workspace/${wsUsd}/checkout`, {
+      method: "POST", jar: A.jar, csrf: A.csrf,
+      body: { plan_id: "starter-usd", provider: "payoneer" },
+    });
+    check("Payoneer checkout keeps generic instructions (no Raast number)", payoneer.status === 201 && !String(payoneer.json?.checkout?.instructions ?? "").includes("03044732782"), payoneer.json?.checkout?.instructions);
 
     const lsBadSig = await postRaw(
       "api/webhooks/lemonsqueezy",

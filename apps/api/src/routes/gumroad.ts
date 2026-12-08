@@ -2,7 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "../types";
 import type { PaymentRow } from "../lib/billing";
 import { confirmPayment } from "../lib/billing";
-import { parseGumroadPing } from "../lib/payments/adapters";
+import { parseGumroadPing, verifyGumroadSignature } from "../lib/payments/adapters";
 import { jsonError } from "../lib/http";
 import { audit } from "../lib/ops";
 
@@ -12,7 +12,9 @@ import { audit } from "../lib/ops";
  *
  * - Form-encoded server-to-server POST; no session, no CSRF cookie.
  * - Authentication is `seller_id === GUMROAD_SELLER_ID` (fail closed when the
- *   seller id is not configured). Buyer identifiers are NEVER written to
+ *   seller id is not configured). When `GUMROAD_WEBHOOK_SECRET` is configured,
+ *   an HMAC-SHA256 signature over the raw body is also required (header
+ *   `X-Gumroad-Signature`, `X-Signature` or `X-Hub-Signature-256`). Buyer identifiers are NEVER written to
  *   audit rows — only event names and our own payment/reference ids are.
  * - A successful Ping confirms the payment exactly once (idempotent replay),
  *   which activates plans, posts the ledger, delivers digital purchases and
@@ -29,13 +31,20 @@ const PAYMENT_COLUMNS =
      FROM payments`;
 
 gumroadRoutes.post("/", async (c) => {
-  let form: FormData;
-  try {
-    form = await c.req.formData();
-  } catch {
-    return jsonError(c, 400, "Invalid form-encoded Gumroad Ping");
+  // Verify on the RAW bytes before parsing; URLSearchParams then parses the
+  // exact same string so the signed payload is what we actually process.
+  const rawBody = await c.req.text();
+  if (c.env.GUMROAD_WEBHOOK_SECRET) {
+    const signature =
+      c.req.header("X-Gumroad-Signature") ??
+      c.req.header("X-Signature") ??
+      c.req.header("X-Hub-Signature-256");
+    if (!(await verifyGumroadSignature(c.env.GUMROAD_WEBHOOK_SECRET, rawBody, signature ?? null))) {
+      await audit(c, { action: "gumroad.webhook_invalid_signature", detail: { reason: "signature_mismatch" } });
+      return jsonError(c, 401, "Invalid Gumroad Ping signature");
+    }
   }
-  const ping = parseGumroadPing(form);
+  const ping = parseGumroadPing(new URLSearchParams(rawBody));
 
   if (!c.env.GUMROAD_SELLER_ID || ping.sellerId !== c.env.GUMROAD_SELLER_ID) {
     await audit(c, { action: "gumroad.webhook_invalid_seller", detail: { reason: "seller_mismatch" } });

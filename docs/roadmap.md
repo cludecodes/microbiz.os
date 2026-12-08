@@ -15,7 +15,7 @@
 | M5b       | Settlement marking, refunds, payout profiles, invoice payment links | ✅ |
 | M6        | Super-admin analytics                      | ✅ |
 | M7        | Marketing, referrals, affiliate commissions| ✅ |
-| M8        | Security audit, coverage, production prep  | ⏳ |
+| M8        | Security audit, coverage, production prep  | ✅ |
 
 Note: the M4a CRM module UI is English-first; its Urdu strings are batched
 with the i18n polish pass in M8 (the app shell itself is fully EN/UR today).

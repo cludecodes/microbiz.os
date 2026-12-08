@@ -1,0 +1,81 @@
+# Production checklist (M8)
+
+Run every line against the live project after any deploy. Fail closed: if a
+secret is missing, the affected provider stays disabled (501/401) rather than
+faking a payment.
+
+## 1. Code + database
+
+```bash
+git push origin master:main             # Vercel SPA auto-deploys from main
+cd apps/api
+npx wrangler d1 migrations apply microbiz --remote
+npx wrangler deploy
+```
+
+Migrations are additive and idempotent. `0009_gumroad_provider.sql` rebuilds
+`payments` + four child tables to extend the provider allowlist — it copies all
+rows; verify counts before/after if you are doing this on a live database.
+
+## 2. Worker secrets / vars
+
+```bash
+npx wrangler secret put PAYOUT_ENCRYPTION_KEY
+npx wrangler secret put SAFEPAY_WEBHOOK_SECRET        # when onboarding
+npx wrangler secret put LEMON_SQUEEZY_WEBHOOK_SECRET  # when onboarding
+npx wrangler secret put GUMROAD_SELLER_ID             # Gumroad Ping auth
+```
+
+Owner-configured URLs (Worker vars or secrets): `SAFEPAY_CHECKOUT_URL_TEMPLATE`,
+`LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE`, `GUMROAD_PRODUCT_URL`,
+`GUMROAD_DIGITAL_PRODUCT_URL`, `GUMROAD_LEAD_PRODUCT_URL`.
+
+Web app (Vercel project env): `VITE_GUMROAD_PRODUCT_URL`,
+`VITE_GUMROAD_DIGITAL_PRODUCT_URL`, `VITE_GUMROAD_LEAD_PRODUCT_URL` — public
+permalinks only, never a seller token or webhook secret.
+
+## 3. Gumroad Dashboard
+
+1. Create/verify Pay-What-You-Want products for plans, digital products and
+   leads (or one product with `price` overrides).
+2. Set the Ping URL to `https://microbiz-api.microbiz-os-cludecodes.workers.dev/api/webhooks/gumroad`
+   (also reachable through the SPA proxy at `https://microbizos.vercel.app/api/webhooks/gumroad`).
+3. Confirm the Dashboard seller id matches `GUMROAD_SELLER_ID`; a mismatch is
+   audited and rejected with 401.
+
+## 4. Preflight + regression
+
+```bash
+BASE_URL=https://microbizos.vercel.app node scripts/preflight.mjs
+npm run test -w @microbiz/api        # 24 unit tests + 12 integration suites
+npm run typecheck -w @microbiz/shared
+npm run typecheck -w @microbiz/api
+npm run typecheck -w @microbiz/web
+```
+
+Security invariants from `test/security.mjs`: secure headers, CSRF on all
+mutations, auth + membership isolation, super-admin gates, webhook fail-closed,
+deny-by-default plan keys, injection handling, no secrets in audit rows.
+
+## 5. Manual live smoke (browser)
+
+- Register → first Free workspace → App launcher shows all nine apps;
+  `digital-downloads`/`lead-marketplace` are enabled with plan keys.
+- Referral: create a code → register a second user with `?ref=CODE` →
+  referrer's `/api/referrals/me` shows a conversion.
+- Digital: create a product, record a bank purchase → delivery locked (403) →
+  admin confirms receipt → token-gated `/d/:workspaceId/:purchaseId?token=`
+  page shows the Download button; referrer gets a pending 10% commission.
+- Leads: list a qualified+consented lead → buyer purchase → contact details
+  hidden until confirm → after confirm the lead exists in the buyer's workspace.
+- Gumroad: checkout link carries `price`/`wanted=true`/`payment_id`; a Ping
+  with a bad seller gets 401; a valid Ping confirms once (replay is idempotent).
+
+## 6. Money safety (never bypass)
+
+- No endpoint marks a payment confirmed from browser state. Only a verified
+  webhook (Gumroad Ping / signed providers) or super-admin bank reconciliation.
+- Refunds/reversals are attested by an admin after checking the real account;
+  an incoming refund notice never un-confirms a receipt.
+- Every confirmed receipt posts one balanced journal; settlement is separate.
+- Affiliate commissions are PENDING until a super-admin approves and pays.

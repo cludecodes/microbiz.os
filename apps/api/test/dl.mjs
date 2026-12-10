@@ -108,7 +108,7 @@ async function main() {
     const purArchived = await m("/purchases", "POST", { product_id: p2.json.product.id, buyer_email: "buyer@example.com", provider: "bank" });
     check("purchase of an archived product rejected (404)", purArchived.status === 404, `got ${purArchived.status}`);
 
-    const wrongProvider = await m("/purchases", "POST", { product_id: p1.json.product.id, buyer_email: "buyer@example.com", provider: "lemonsqueezy" });
+    const wrongProvider = await m("/purchases", "POST", { product_id: p1.json.product.id, buyer_email: "buyer@example.com", provider: "payoneer" });
     check("USD-only provider cannot settle PKR product (422)", wrongProvider.status === 422, `got ${wrongProvider.status}`);
 
     const pur = await m("/purchases", "POST", { product_id: p1.json.product.id, buyer_email: "buyer@example.com", provider: "bank" });

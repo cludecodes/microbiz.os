@@ -1,12 +1,8 @@
 # Copy to .dev.vars (gitignored) for LOCAL development secrets.
 # NEVER commit the real .dev.vars file.
 
-# Payment provider webhook secrets (sandbox values only).
-SAFEPAY_WEBHOOK_SECRET=local-sandbox-replace-me
-LEMON_SQUEEZY_WEBHOOK_SECRET=local-sandbox-replace-me
-
-# Gumroad (sehatset-style): seller id authenticates Ping webhooks; permalinks
-# are public. Leave empty to keep Gumroad disabled (fail closed).
+# Gumroad (PKR-only hosted provider): seller id authenticates Ping webhooks;
+# permalinks are public. Leave empty to keep Gumroad disabled (fail closed).
 GUMROAD_SELLER_ID=
 # Optional: enables HMAC-SHA256 verification of the raw Ping body (header
 # X-Gumroad-Signature / X-Signature / X-Hub-Signature-256, hex or sha256=<hex>).
@@ -15,12 +11,6 @@ GUMROAD_WEBHOOK_SECRET=
 GUMROAD_PRODUCT_URL=
 GUMROAD_DIGITAL_PRODUCT_URL=
 GUMROAD_LEAD_PRODUCT_URL=
-
-# Hosted checkout payment-link templates (one link per plan, created in the
-# provider dashboard). The app appends the payment reference as a query param.
-# Leave empty to keep hosted checkout disabled (fail closed).
-SAFEPAY_CHECKOUT_URL_TEMPLATE=
-LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE=
 
 # 32-byte base64 key used to encrypt payout-profile account details at rest
 # (AES-256-GCM). Generate once with: openssl rand -base64 32

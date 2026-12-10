@@ -36,16 +36,12 @@ digital-downloads) and Phase 3 (referrals, lead-marketplace). Only M8
 
 ## Third-party approvals required before enabling money features
 
-- **Safepay** (PK checkout): business account + onboarding/KYC + sandbox keys +
-  a payment-link template per plan. Webhook signing secret must be obtained from
-  Safepay and set via `wrangler secret put SAFEPAY_WEBHOOK_SECRET`.
-- **Lemon Squeezy** (SaaS + digital sales): store approval, a payment link per
-  plan and webhook secret (`LEMON_SQUEEZY_WEBHOOK_SECRET`). Note: Lemon Squeezy
-  charges per-transaction fees — approval from the project owner is required
-  before enabling.
+- **Gumroad** (PKR hosted checkout): seller id + PKR Pay-What-You-Want product
+  permalinks configured as Worker secrets; optional HMAC signature secret.
 - **RAAST / bank-transfer reconciliation**: implement only against accounts the
   owner controls; reconciliation is a super-admin action against the real bank
-  statement, no credentials stored.
+  statement, no credentials stored. Raast wallet `03044732782` and IBAN
+  `PK48JCMA2209923044732782` are shown in checkout instructions only.
 - **Payoneer** (US/B2B invoices): requires Payoneer account + API access approval.
 - No feature above is enabled by default; hosted checkout and webhooks fail
   closed (501/401) until secrets and links are configured by the owner.

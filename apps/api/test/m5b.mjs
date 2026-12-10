@@ -30,22 +30,22 @@ function sign(raw, secret) {
   return createHmac("sha256", secret).update(raw).digest("hex");
 }
 
-async function postRaw(path, rawBody, headers = {}) {
-  const res = await fetch(`${BASE()}/${path.replace(/^\//, "")}`, {
+async function gumroadPing(reference) {
+  const body = new URLSearchParams({
+    seller_id: TEST_PROVIDER_VARS.GUMROAD_SELLER_ID,
+    permalink: "https://gumroad.com/l/microbiz-test-plan",
+    order_id: `GR-${Date.now()}`,
+    "url_params[payment_id]": reference,
+  }).toString();
+  const res = await fetch(`${BASE()}/api/webhooks/gumroad`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", ...headers },
-    body: rawBody,
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+      "X-Gumroad-Signature": sign(body, TEST_PROVIDER_VARS.GUMROAD_WEBHOOK_SECRET),
+    },
+    body,
   });
-  const json = await res.json().catch(() => null);
-  return { status: res.status, json };
-}
-
-function safepayEvent({ id, reference, amount_minor, currency = "PKR", fee_minor = 0 }) {
-  return JSON.stringify({
-    id,
-    event: "payment.succeeded",
-    data: { reference, tracker: `trk_${id}`, amount_minor, currency, fee_minor, status: "succeeded" },
-  });
+  return { status: res.status, json: await res.json().catch(() => null) };
 }
 
 async function main() {
@@ -106,7 +106,7 @@ async function main() {
     check("draft invoice cannot get a payment link (409)", draftLink.status === 409, `got ${draftLink.status}`);
     const quoteLink = await paymentLink(qtnDoc, "bank");
     check("quotation cannot get a payment link (409)", quoteLink.status === 409, `got ${quoteLink.status}`);
-    const wrongCurrency = await paymentLink(invBank, "lemonsqueezy");
+    const wrongCurrency = await paymentLink(invBank, "payoneer");
     check("USD provider on a PKR invoice rejected (422)", wrongCurrency.status === 422, `got ${wrongCurrency.status}`);
     const unknownProvider = await paymentLink(invBank, "paypal");
     check("unknown provider rejected (422)", unknownProvider.status === 422, `got ${unknownProvider.status}`);
@@ -166,16 +166,13 @@ async function main() {
     check("invoice receipt lands in settled_bank (manual path)", (bankJournal?.postings ?? []).some((p) => p.account === "settled_bank"));
 
     // ---- hosted invoice link + verified webhook --------------------------
-    const hostedLink = await paymentLink(invHosted, "safepay");
+    const hostedLink = await paymentLink(invHosted, "gumroad");
     check("hosted invoice link created (201)", hostedLink.status === 201, `got ${hostedLink.status} ${JSON.stringify(hostedLink.json)}`);
     const hostedPay = hostedLink.json.payment;
-    check("hosted invoice link returns the configured sandbox URL", String(hostedLink.json?.checkout?.redirectUrl ?? "").includes(hostedPay.provider_txn_ref), hostedLink.json?.checkout?.redirectUrl);
+    check("hosted invoice link returns a Gumroad PWYW URL", String(hostedLink.json?.checkout?.redirectUrl ?? "").includes("gumroad.com/l/") && String(hostedLink.json?.checkout?.redirectUrl ?? "").includes(hostedPay.provider_txn_ref), hostedLink.json?.checkout?.redirectUrl);
 
-    const raw = safepayEvent({ id: `inv-ok-${Date.now()}`, reference: hostedPay.provider_txn_ref, amount_minor: TOTAL });
-    const hook = await postRaw("api/webhooks/safepay", raw, {
-      "X-SFPY-Signature": sign(raw, TEST_PROVIDER_VARS.SAFEPAY_WEBHOOK_SECRET),
-    });
-    check("signed webhook confirms the hosted invoice payment", hook.status === 200 && hook.json?.confirmed === true, `got ${hook.status} ${JSON.stringify(hook.json)}`);
+    const hook = await gumroadPing(hostedPay.provider_txn_ref);
+    check("Gumroad Ping confirms the hosted invoice payment", hook.status === 200 && hook.json?.confirmed === true, `got ${hook.status} ${JSON.stringify(hook.json)}`);
     check("webhook reports the invoice as paid", hook.json?.invoice_paid === true, JSON.stringify(hook.json));
 
     const hostedDetail = await m(`/${invHosted.id}`, "GET");

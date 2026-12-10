@@ -77,7 +77,7 @@ export default function Landing() {
 
         <section className="mx-auto max-w-6xl px-6 pb-20 text-sm text-slate-500 dark:text-slate-400">
           <p>
-            Payments: Safepay (Pakistan) · Lemon Squeezy (global SaaS) · Raast/bank
+            Payments: Gumroad (hosted checkout) · bank / Raast / Payoneer
             reconciliation. PKR and USD supported. Money handling uses an auditable
             double-entry ledger — balances shown are always provider-verified figures.
           </p>

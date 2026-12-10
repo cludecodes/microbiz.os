@@ -14,7 +14,7 @@ import { z } from "zod";
 import type { CurrencyCode } from "./money";
 import type { LedgerPosting } from "./ledger";
 
-export const BILLING_PROVIDERS = ["safepay", "lemonsqueezy", "gumroad", "bank", "raast", "payoneer"] as const;
+export const BILLING_PROVIDERS = ["gumroad", "bank", "raast", "payoneer"] as const;
 export type BillingProvider = (typeof BILLING_PROVIDERS)[number];
 
 export interface ProviderCapability {
@@ -30,23 +30,9 @@ export interface ProviderCapability {
 }
 
 export const PROVIDER_CAPABILITIES: Record<BillingProvider, ProviderCapability> = {
-  safepay: {
-    label: "Safepay",
-    currencies: ["PKR"],
-    mode: "hosted",
-    secretEnv: "SAFEPAY_WEBHOOK_SECRET",
-    description: "Pakistani cards and wallets via Safepay hosted checkout (sandbox first).",
-  },
-  lemonsqueezy: {
-    label: "Lemon Squeezy",
-    currencies: ["USD"],
-    mode: "hosted",
-    secretEnv: "LEMON_SQUEEZY_WEBHOOK_SECRET",
-    description: "International cards via Lemon Squeezy (merchant of record fees apply).",
-  },
   gumroad: {
     label: "Gumroad",
-    currencies: ["PKR", "USD"],
+    currencies: ["PKR"],
     mode: "hosted",
     secretEnv: "GUMROAD_SELLER_ID",
     description: "Gumroad overlay checkout; a signed-in Ping (seller_id validated) confirms the sale.",
@@ -87,7 +73,7 @@ export const checkoutSchema = z.object({
  * touch D1. Card numbers, CVVs, passwords, PINs and OTPs are not possible:
  * unknown keys fail strict validation.
  */
-export const PAYOUT_PROFILE_KINDS = ["safepay", "bank_raast", "lemonsqueezy", "payoneer"] as const;
+export const PAYOUT_PROFILE_KINDS = ["bank_raast", "payoneer"] as const;
 export type PayoutProfileKind = (typeof PAYOUT_PROFILE_KINDS)[number];
 
 export const payoutProfileDetailsSchema = z
@@ -215,9 +201,8 @@ export function refundPostings(
  * Payout from provider to bank: move held funds into settled bank funds.
  *
  * `netMinor` is the amount the ledger says the provider held for us. The real
- * payout may be smaller (fees deducted at payout, e.g. Lemon Squeezy merchant
- * of record). The difference is recorded as a `payout_fees` expense so the
- * journal still balances.
+ * payout may be smaller (provider fees deducted at payout). The difference is
+ * recorded as a `payout_fees` expense so the journal still balances.
  */
 export function settlementPostings(
   netMinor: number,

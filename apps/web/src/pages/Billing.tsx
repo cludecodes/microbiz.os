@@ -75,9 +75,7 @@ interface PayoutData {
 }
 
 const PAYOUT_KIND_LABELS: Record<string, string> = {
-  safepay: "Safepay",
   bank_raast: "Bank / Raast",
-  lemonsqueezy: "Lemon Squeezy",
   payoneer: "Payoneer",
 };
 
@@ -334,7 +332,7 @@ export default function Billing() {
       {data.can_manage_billing && (
         <Card title="Payout profiles (encrypted at rest)" className="mt-5">
           <p className="text-sm text-slate-600 dark:text-slate-300">
-            Register the bank, Raast, Safepay, Lemon Squeezy or Payoneer target where real payouts land.
+            Register the bank / Raast or Payoneer target where real payouts land.
             Details are AES-256-GCM encrypted and never shown back in full.
           </p>
           <div className="mt-4 grid gap-3 md:grid-cols-2">

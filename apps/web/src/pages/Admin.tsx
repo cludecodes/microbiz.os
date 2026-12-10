@@ -322,7 +322,7 @@ export default function Admin() {
   const canRefund = (p: AdminPayment) =>
     ["confirmed", "refunded"].includes(p.status) && p.amount_minor - p.refund_minor > 0;
   const canSettle = (p: AdminPayment) =>
-    ["safepay", "lemonsqueezy"].includes(p.provider) &&
+    p.provider === "gumroad" &&
     p.settlement_status === "pending" &&
     ["confirmed", "refunded"].includes(p.status);
 
@@ -457,7 +457,7 @@ export default function Admin() {
           </Table>
         )}
         <p className="mt-3 text-xs text-slate-400">
-          Hosted provider payments (Safepay, Lemon Squeezy) can only be confirmed by their signed webhook — the
+          Gumroad payments can only be confirmed by their signed-in Ping webhook — the
           reconcile action is intentionally hidden for them. Refunds are recorded after the admin executes them in
           the provider dashboard; settlement is marked only after the real bank credit is checked.
         </p>

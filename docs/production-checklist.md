@@ -21,14 +21,13 @@ rows; verify counts before/after if you are doing this on a live database.
 
 ```bash
 npx wrangler secret put PAYOUT_ENCRYPTION_KEY
-npx wrangler secret put SAFEPAY_WEBHOOK_SECRET        # when onboarding
-npx wrangler secret put LEMON_SQUEEZY_WEBHOOK_SECRET  # when onboarding
 npx wrangler secret put GUMROAD_SELLER_ID             # Gumroad Ping auth
+npx wrangler secret put RAAST_PAY_TO                  # Raast wallet
+npx wrangler secret put RAAST_IBAN                    # Raast IBAN
 ```
 
-Owner-configured URLs (Worker vars or secrets): `SAFEPAY_CHECKOUT_URL_TEMPLATE`,
-`LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE`, `GUMROAD_PRODUCT_URL`,
-`GUMROAD_DIGITAL_PRODUCT_URL`, `GUMROAD_LEAD_PRODUCT_URL`.
+Owner-configured URLs (Worker vars or secrets): `GUMROAD_PRODUCT_URL`,
+`GUMROAD_DIGITAL_PRODUCT_URL`, `GUMROAD_LEAD_PRODUCT_URL` (PKR products).
 
 Web app (Vercel project env): `VITE_GUMROAD_PRODUCT_URL`,
 `VITE_GUMROAD_DIGITAL_PRODUCT_URL`, `VITE_GUMROAD_LEAD_PRODUCT_URL` — public

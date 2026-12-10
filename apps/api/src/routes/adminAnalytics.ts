@@ -334,7 +334,7 @@ async function buildAnalytics(db: Env["DB"], opts: AnalyticsOptions) {
         `SELECT currency, COUNT(*) AS count,
                 SUM(amount_minor - fee_minor - refund_minor) AS net_minor
          FROM payments
-         WHERE provider IN ('safepay', 'lemonsqueezy')
+         WHERE provider = 'gumroad'
            AND status IN ('confirmed', 'refunded')
            AND settlement_status = 'pending'
            AND (? IS NULL OR workspace_id = ?)

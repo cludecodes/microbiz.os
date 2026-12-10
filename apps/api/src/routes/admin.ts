@@ -421,7 +421,7 @@ adminRoutes.post("/payments/:paymentId/settle", async (c) => {
     .bind(paymentId)
     .first<PaymentRow>();
   if (!payment) return jsonError(c, 404, "Payment not found");
-  if (!["safepay", "lemonsqueezy"].includes(payment.provider)) {
+  if (payment.provider !== "gumroad") {
     return jsonError(c, 409, "Manual receipts are settled at confirmation; only hosted payouts are marked here");
   }
 
@@ -470,7 +470,7 @@ adminRoutes.get("/settlements", async (c) => {
      JOIN workspaces w ON w.id = pm.workspace_id
      LEFT JOIN plans pl ON pl.id = pm.plan_id
      LEFT JOIN invoices i ON i.id = pm.invoice_id
-     WHERE pm.provider IN ('safepay','lemonsqueezy')`;
+     WHERE pm.provider = 'gumroad'`;
 
   const [bank, pendingHosted, settledHosted] = await Promise.all([
     c.env.DB.prepare(

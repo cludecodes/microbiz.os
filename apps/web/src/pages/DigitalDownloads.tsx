@@ -42,8 +42,7 @@ const STATUS_TONE: Record<PurchaseStatus, "slate" | "green" | "amber" | "rose"> 
 };
 
 const PAYMENT_LABEL: Record<string, string> = {
-  safepay: "Safepay",
-  lemonsqueezy: "Lemon Squeezy",
+  gumroad: "Gumroad",
   bank: "Bank transfer",
   raast: "Raast",
   payoneer: "Payoneer",
@@ -257,8 +256,7 @@ export default function DigitalDownloads() {
               <option value="bank">Bank transfer</option>
               <option value="raast">Raast</option>
               <option value="payoneer">Payoneer (USD)</option>
-              <option value="safepay">Safepay</option>
-              <option value="lemonsqueezy">Lemon Squeezy</option>
+              <option value="gumroad">Gumroad</option>
             </Select>
           </label>
           <div className="sm:col-span-3">

@@ -4,14 +4,7 @@ import type { D1Database } from "@cloudflare/workers-types";
 export interface Env {
   DB: D1Database;
   ENVIRONMENT?: string; // "development" | "production"
-  // Payment provider webhook secrets. Fine to be absent until the payments
-  // milestone; webhooks/checkouts for unconfigured providers fail closed.
-  SAFEPAY_WEBHOOK_SECRET?: string;
-  LEMON_SQUEEZY_WEBHOOK_SECRET?: string;
-  // Owner-configured payment-link templates (one link per plan, sandbox first).
-  SAFEPAY_CHECKOUT_URL_TEMPLATE?: string;
-  LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE?: string;
-  // Owner-configured manual pay-to identifiers (Raast wallet + IBAN) shown in checkout instructions.
+  // Owner-configured manual pay-to identifiers (Raast wallet + IBAN).
   RAAST_PAY_TO?: string;
   RAAST_IBAN?: string;
   // Gumroad overlay checkout + Ping webhook (seller_id is the only auth).

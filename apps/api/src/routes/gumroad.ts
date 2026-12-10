@@ -105,6 +105,7 @@ gumroadRoutes.post("/", async (c) => {
       purchase_delivered: result.purchaseDelivered,
       lead_delivered: result.leadDelivered,
       commission_id: result.commissionId,
+      journal_id: result.journalId,
     },
   });
 
@@ -118,6 +119,7 @@ gumroadRoutes.post("/", async (c) => {
     purchase_delivered: result.purchaseDelivered,
     lead_delivered: result.leadDelivered,
     commission_id: result.commissionId,
+    journal_id: result.journalId,
   });
 });
 

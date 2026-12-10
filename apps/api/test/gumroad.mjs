@@ -134,9 +134,9 @@ async function main() {
       method: "POST",
       jar: A.jar,
       csrf: A.csrf,
-      body: { name: "Gumroad Ebook", price_minor: 25000, currency: "USD", file_url: "https://files.example.com/gumroad-ebook.pdf" },
+      body: { name: "Gumroad Ebook", price_minor: 25000, currency: "PKR", file_url: "https://files.example.com/gumroad-ebook.pdf" },
     });
-    check("digital product created (USD)", prod.status === 201, `got ${prod.status}`);
+    check("digital product created (PKR)", prod.status === 201, `got ${prod.status}`);
 
     const pur = await req(`api/digital/${wsId}/purchases`, {
       method: "POST",

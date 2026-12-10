@@ -98,11 +98,12 @@ async function main() {
     const admin = await req("api/admin/summary", { jar: user.jar });
     check("admin denied for non-super-admin", admin.status === 403, `got ${admin.status}`);
 
-    const hook = await req("api/webhooks/safepay", {
+    const hook = await fetch(`${BASE()}/api/webhooks/gumroad`, {
       method: "POST",
-      body: { event: "invoice.voided" },
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "seller_id=wrong-seller&order_id=ORD-X",
     });
-    check("safepay webhook fails closed without verified signature", [401, 501].includes(hook.status), `got ${hook.status}`);
+    check("Gumroad Ping fails closed without a valid seller/signature", [401, 501].includes(hook.status), `got ${hook.status}`);
 
     // Wrong password rejected (with valid CSRF).
     const failCsrf = await req("api/auth/csrf");

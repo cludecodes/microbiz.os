@@ -40,7 +40,7 @@ export interface ConfirmInput {
   feeMinor: number;
   /** true = money already in the owner's bank (bank/Raast/Payoneer). */
   settledDirectly: boolean;
-  /** Human-readable source, e.g. "webhook:safepay" or "admin:reconcile". */
+  /** Human-readable source, e.g. "webhook:gumroad" or "admin:reconcile". */
   reason: string;
 }
 

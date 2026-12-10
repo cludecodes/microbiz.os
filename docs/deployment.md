@@ -24,12 +24,7 @@ npm run db:seed:remote
 ## 3. Secrets (server-side only — never in wrangler.jsonc)
 
 ```bash
-npx wrangler secret put SAFEPAY_WEBHOOK_SECRET
-npx wrangler secret put LEMON_SQUEEZY_WEBHOOK_SECRET
-# Optional per-plan hosted checkout links (see docs/providers.md)
-npx wrangler secret put SAFEPAY_CHECKOUT_URL_TEMPLATE
-npx wrangler secret put LEMON_SQUEEZY_CHECKOUT_URL_TEMPLATE
-# Gumroad (sehatset-style): seller id authenticates Ping; public permalinks
+# Gumroad (PKR-only hosted provider): seller id authenticates Ping; public permalinks
 npx wrangler secret put GUMROAD_SELLER_ID
 # Optional: HMAC-SHA256 verification of Ping signatures over the raw body
 npx wrangler secret put GUMROAD_WEBHOOK_SECRET
@@ -78,17 +73,13 @@ PWA: `manifest.webmanifest` + `sw.js` are served from `public/` automatically.
 
 ## 6. Payment provider onboarding (M5)
 
-1. Create the provider account in **sandbox** first (Safepay / Lemon Squeezy).
-2. Create one payment link per plan in the provider dashboard.
-3. Set the webhook endpoint to `https://<api-domain>/api/webhooks/safepay` or
-   `/api/webhooks/lemonsqueezy`.
-4. Store the signing secret and link template with `wrangler secret put`
-   (names above), then redeploy so the Worker sees them.
-5. Send a sandbox event and confirm: invalid signature → 401, valid event with
-   the wrong amount → 409 and the payment stays pending, valid event → 200 with
-   `confirmed: true`, plan switched and one balanced ledger journal.
-6. Only then switch the provider dashboard to live mode. See
-   [docs/providers.md](providers.md) for payload contracts and the ledger rules.
+1. Create a Gumroad product (PKR, Pay-What-You-Want) and copy its seller id/permalink.
+2. Store `GUMROAD_SELLER_ID`, the three permalinks and (optionally)
+   `GUMROAD_WEBHOOK_SECRET` with `wrangler secret put`, then redeploy.
+3. Set the Gumroad Ping URL to `https://<api-domain>/api/webhooks/gumroad`.
+4. Send a test Ping: wrong seller (or bad signature) → 401, unknown reference →
+   200 unmatched, valid reference → 200 `confirmed: true`, plan switched and one
+   balanced ledger journal. See [docs/providers.md](providers.md) for details.
 
 ## 6b. Live deployment topology (verified)
 

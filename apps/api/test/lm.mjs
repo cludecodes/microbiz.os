@@ -133,7 +133,7 @@ async function main() {
     const own = await s("/purchases", "POST", { listing_id: listingId, provider: "bank" });
     check("seller cannot buy their own listing (409)", own.status === 409, `got ${own.status}`);
 
-    const wrongProvider = await b("/purchases", "POST", { listing_id: listingId, provider: "lemonsqueezy" });
+    const wrongProvider = await b("/purchases", "POST", { listing_id: listingId, provider: "payoneer" });
     check("USD-only provider cannot settle PKR listing (422)", wrongProvider.status === 422, `got ${wrongProvider.status}`);
 
     const pur = await b("/purchases", "POST", { listing_id: listingId, provider: "bank" });

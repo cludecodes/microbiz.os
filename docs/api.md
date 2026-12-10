@@ -152,10 +152,9 @@ See the code in `apps/api/src/routes/referrals.ts`, `apps/api/src/routes/commiss
 
 Billing rules enforced server-side:
 
-- **A browser success page never activates anything.** Hosted providers
-  (Safepay, Lemon Squeezy) confirm only through signature-verified webhooks.
-  Manual providers (bank, Raast, Payoneer) confirm only through the super-admin
-  reconciliation endpoint after checking the real receipt.
+- **A browser success page never activates anything.** Gumroad (PKR only)
+  confirms only through its Ping webhook. Manual providers (bank, Raast,
+  Payoneer) confirm only through the super-admin reconciliation endpoint.
 - **Amount + currency + reference are re-checked** against the payment intent;
   a mismatch returns 409 and the payment stays pending.
 - **Idempotency**: `payments.idempotency_key` makes checkout replay-safe, and
@@ -248,11 +247,11 @@ Delivery rules (safety rails):
 
 | Method | Path                         | Auth                                |
 | ------ | ---------------------------- | ----------------------------------- |
-| POST   | `/api/webhooks/safepay`      | `X-SFPY-Signature` HMAC-SHA256 hex  |
-| POST   | `/api/webhooks/lemonsqueezy` | `X-Signature` HMAC-SHA256 hex       |
 | POST   | `/api/webhooks/gumroad`      | form-encoded Ping; `seller_id` must equal `GUMROAD_SELLER_ID` |
 
-Gumroad Ping (port of sehatset's contract):
+The retired Safepay/Lemon Squeezy webhook paths return 404.
+
+Gumroad Ping (ported from sehatset's contract):
 
 - `application/x-www-form-urlencoded` server-to-server POST, no session/CSRF.
 - Seller id is always required: missing/mismatched `seller_id` → 401 and an
@@ -277,16 +276,15 @@ Gumroad Ping (port of sehatset's contract):
 
 Processing order (fail closed at every step):
 
-1. Missing secret → 501; missing/invalid signature → 401, nothing stored.
-2. Stable provider event id required; `(provider, event_id)` is unique.
-3. Match an **existing** payment by our transfer reference — a webhook can
-   never create a payment or revenue.
-4. Re-check `amount_minor` and `currency` against the intent (409 on mismatch).
-5. Confirm → activate the paid plan → post one balanced ledger journal.
-6. Unmatched/refund/other events are recorded and audited but change nothing.
+1. Missing seller id → 401; invalid signature (when configured) → 401.
+2. Match an **existing** Gumroad payment by `url_params[payment_id]` (or the
+   sale id) — a Ping can never create a payment or revenue.
+3. A paid Ping confirms once through `confirmPayment`: activate the plan, post
+   one balanced ledger journal, deliver a digital purchase or purchased lead,
+   mint a pending affiliate commission.
+4. Unmatched/reversal events are audited and change nothing.
 
-Payload contracts (including the normalized Safepay sandbox contract) live in
-[`docs/providers.md`](providers.md).
+Payload and ledger contracts live in [`docs/providers.md`](providers.md).
 
 ## WhatsApp CRM & Order Manager (`/api/crm/:workspaceId`, M4)
 

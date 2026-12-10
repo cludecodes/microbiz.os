@@ -79,12 +79,18 @@ async function main() {
     check("non-super-admin cannot list commissions (403)", memberCommission.status === 403, `got ${memberCommission.status}`);
 
     // ---- webhooks fail closed ------------------------------------------------------
-    const noSig = await fetch(`${BASE()}/api/webhooks/safepay`, {
+    const unsigned = await fetch(`${BASE()}/api/webhooks/gumroad`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: "seller_id=intruder&order_id=ORD-X",
+    });
+    check("unsigned Gumroad Ping rejected (401)", unsigned.status === 401, `got ${unsigned.status}`);
+    const legacy = await fetch(`${BASE()}/api/webhooks/safepay`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: "evt-1", event: "payment.succeeded", data: {} }),
+      body: JSON.stringify({ event: "payment.succeeded" }),
     });
-    check("unsigned Safepay webhook rejected (401)", noSig.status === 401, `got ${noSig.status}`);
+    check("removed Safepay webhook path is gone (404)", legacy.status === 404, `got ${legacy.status}`);
     const badBody = "seller_id=intruder&order_id=ORD-1";
     const key = await crypto.subtle.importKey(
       "raw", new TextEncoder().encode("test-gumroad-webhook-secret"),

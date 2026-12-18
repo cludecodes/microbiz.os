@@ -40,15 +40,20 @@ Live configuration (reusing sehatset's account, per owner instruction):
 | Setting | Value |
 | ------- | ----- |
 | Seller id (Worker secret `GUMROAD_SELLER_ID`) | `7367341324343` |
-| Plan permalink (`GUMROAD_PRODUCT_URL`, `VITE_GUMROAD_PRODUCT_URL`) | `https://gumroad.com/l/sehatset-doctor-pro` |
-| Digital permalink (`GUMROAD_DIGITAL_PRODUCT_URL`, `VITE_…`) | `https://gumroad.com/l/sehatset-appointment-payment` |
-| Lead permalink (`GUMROAD_LEAD_PRODUCT_URL`, `VITE_…`) | `https://gumroad.com/l/sehatset-lab-partner` |
+| Plan permalink (`GUMROAD_PRODUCT_URL`, `VITE_GUMROAD_PRODUCT_URL`) | `https://shophippy.gumroad.com/l/microbiz-plan` |
+| Digital permalink (`GUMROAD_DIGITAL_PRODUCT_URL`, `VITE_…`) | `https://shophippy.gumroad.com/l/microbiz-digital` |
+| Lead permalink (`GUMROAD_LEAD_PRODUCT_URL`, `VITE_…`) | `https://shophippy.gumroad.com/l/microbiz-lead` |
 | Raast pay-to (`RAAST_PAY_TO`, Worker secret) | `03044732782` — Raast only; Payoneer stays generic |
 | Raast IBAN (`RAAST_IBAN`, Worker secret) | `PK48JCMA2209923044732782` — Raast only |
 
 Verified live without faking revenue: provider shows `configured: true`, a bad
 seller Ping returns 401, and checkout builds
-`https://gumroad.com/l/sehatset-doctor-pro?price=1500.00&wanted=true&payment_id=MB-…`.
+`https://shophippy.gumroad.com/l/microbiz-plan?price=1500.00&wanted=true&payment_id=MB-…`.
+The three `microbiz-*` products are Pay-What-You-Want (created via the WSL
+Gumroad CLI authenticated as Shophippy Digital, `sendrecivepkr@gmail.com`), and
+the sale Ping is registered to
+`https://microbiz-api.microbiz-os-cludecodes.workers.dev/api/webhooks/gumroad`
+without removing the existing SehatSet webhook.
 **A valid Ping was never sent to production in testing** — that would post a
 fake receipt to the ledger. Only a real Gumroad purchase should produce one.
 

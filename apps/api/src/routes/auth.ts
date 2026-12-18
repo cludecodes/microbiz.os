@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Env } from "../types";
-import { registerSchema, loginSchema } from "@microbiz/shared";
-import { hashPassword, verifyPassword, generateToken } from "../lib/crypto";
+import { registerSchema, loginSchema, forgotPasswordSchema, resetPasswordSchema } from "@microbiz/shared";
+import { hashPassword, verifyPassword, generateToken, sha256Hex, constantTimeEqual } from "../lib/crypto";
 import { createSession, getSessionUser, revokeSession, issueCsrfCookie } from "../lib/auth";
 import { jsonError, zodMessage, nowIso, uuid } from "../lib/http";
 import { audit, rateLimit } from "../lib/ops";
@@ -153,6 +153,91 @@ authRoutes.post("/login", async (c) => {
   return c.json({
     user: { id: user.id, email: user.email, name: user.name, locale: user.locale, is_super_admin: user.is_super_admin },
   });
+});
+
+// --------------------------------------------------------- forgot / reset
+
+/**
+ * Request a password reset. Always 200 with the same message (no account
+ * enumeration). A super admin issues a one-time code for the request; see
+ * GET/POST /api/admin/password-resets. No email provider is involved.
+ */
+authRoutes.post("/forgot-password", async (c) => {
+  const rl = await rateLimit(c, "forgot", c.req.header("CF-Connecting-IP") ?? "unknown", 5, 15 * 60);
+  if (!rl.ok) return jsonError(c, 429, "Too many attempts. Try again later.");
+
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return jsonError(c, 400, "Invalid JSON body");
+  }
+  const parsed = forgotPasswordSchema.safeParse(body);
+  if (!parsed.success) return jsonError(c, 422, zodMessage(parsed.error));
+
+  const user = await c.env.DB.prepare(`SELECT id FROM users WHERE email = ?`)
+    .bind(parsed.data.email)
+    .first<{ id: string }>();
+  if (user) {
+    // One live request per user: re-requesting replaces the old pending row.
+    await c.env.DB.prepare(`DELETE FROM password_resets WHERE user_id = ? AND used_at IS NULL AND code_hash IS NULL`)
+      .bind(user.id)
+      .run();
+    await c.env.DB.prepare(
+      `INSERT INTO password_resets (id, user_id, code_hash, expires_at, used_at, created_at)
+       VALUES (?, ?, NULL, ?, NULL, ?)`
+    ).bind(uuid(), user.id, nowIso(), nowIso()).run();
+    await audit(c, { actor_user_id: user.id, action: "auth.password_reset_requested", detail: {} });
+  }
+  return c.json({ ok: true, message: "If the account exists, a recovery request was created. A super admin will issue a one-time code." });
+});
+
+/** Redeem a super-admin-issued code and set a new password (single use). */
+authRoutes.post("/reset-password", async (c) => {
+  const rl = await rateLimit(c, "reset", c.req.header("CF-Connecting-IP") ?? "unknown", 10, 15 * 60);
+  if (!rl.ok) return jsonError(c, 429, "Too many attempts. Try again later.");
+
+  let body: unknown;
+  try {
+    body = await c.req.json();
+  } catch {
+    return jsonError(c, 400, "Invalid JSON body");
+  }
+  const parsed = resetPasswordSchema.safeParse(body);
+  if (!parsed.success) return jsonError(c, 422, zodMessage(parsed.error));
+  const { email, code, password } = parsed.data;
+
+  const user = await c.env.DB.prepare(`SELECT id FROM users WHERE email = ?`)
+    .bind(email)
+    .first<{ id: string }>();
+  if (!user) return jsonError(c, 400, "Invalid or expired recovery code");
+
+  const codeHash = await sha256Hex(code.trim());
+  const rows = await c.env.DB.prepare(
+    `SELECT id, code_hash, expires_at FROM password_resets
+      WHERE user_id = ? AND used_at IS NULL AND code_hash IS NOT NULL
+      ORDER BY created_at DESC LIMIT 5`
+  )
+    .bind(user.id)
+    .all<{ id: string; code_hash: string; expires_at: string }>();
+  const match = (rows.results ?? []).find(
+    (r) => Boolean(r.code_hash) && constantTimeEqual(r.code_hash, codeHash) && Date.parse(r.expires_at) > Date.now()
+  );
+  if (!match) return jsonError(c, 400, "Invalid or expired recovery code");
+
+  const claimed = await c.env.DB.prepare(
+    `UPDATE password_resets SET used_at = ? WHERE id = ? AND used_at IS NULL`
+  )
+    .bind(nowIso(), match.id)
+    .run();
+  if ((claimed.meta?.changes ?? 0) === 0) return jsonError(c, 400, "Invalid or expired recovery code");
+
+  await c.env.DB.prepare(`UPDATE users SET password_hash = ?, updated_at = ? WHERE id = ?`)
+    .bind(await hashPassword(password), nowIso(), user.id)
+    .run();
+  await c.env.DB.prepare(`DELETE FROM sessions WHERE user_id = ?`).bind(user.id).run();
+  await audit(c, { actor_user_id: user.id, action: "auth.password_reset_completed", detail: {} });
+  return c.json({ ok: true, message: "Password updated. Please log in." });
 });
 
 // --------------------------------------------------------------------- logout

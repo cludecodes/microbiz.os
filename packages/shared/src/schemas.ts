@@ -25,6 +25,18 @@ export const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
+/** Password recovery: request a reset, then redeem the one-time code issued
+ *  by a super admin (no email provider in this zero-cash stack). */
+export const forgotPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+});
+
+export const resetPasswordSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  code: z.string().trim().min(8).max(64),
+  password: z.string().min(10).max(200),
+});
+
 export const createWorkspaceSchema = z.object({
   name: z.string().trim().min(2).max(80),
   currency: currencySchema.default("PKR"),

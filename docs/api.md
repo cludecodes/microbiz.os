@@ -25,8 +25,17 @@ Conventions:
 | POST   | `/api/auth/login`    | `{email,password}` → session cookie               |
 | POST   | `/api/auth/logout`   | Revokes current session                           |
 | GET    | `/api/auth/me`       | `{user, workspaces[]}` with per-workspace role/plan |
+| POST   | `/api/auth/forgot-password` | `{email}` → generic 200 (no account enumeration); creates a recovery request |
+| POST   | `/api/auth/reset-password`  | `{email, code, password(≥10)}` → single-use reset; revokes all sessions |
 
-Rate limits: register 5/15min/IP, login 10/15min/IP, global 600/5min/IP.
+Password recovery is admin-issued (no email provider in this zero-cash stack):
+a member requests a code from the login page; a super admin issues it from the
+Admin page (`GET /api/admin/password-resets`,
+`POST /api/admin/password-resets/:id/code`). Codes are valid 15 minutes, shown
+once, stored only as a SHA-256 hash, and never written to audit rows.
+
+Rate limits: register 5/15min/IP, login 10/15min/IP, forgot 5/15min/IP,
+reset 10/15min/IP, global 600/5min/IP.
 
 ## Workspaces (multi-tenant)
 

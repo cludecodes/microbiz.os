@@ -4,6 +4,7 @@ import { useAuth } from "../lib/authContext";
 import { Badge, Button, Card, ErrorText, Input, PageTitle, Table } from "../components/ui";
 import { formatMoney, toMinorUnits, type CurrencyCode } from "@microbiz/shared";
 import { AdminAnalytics } from "./AdminAnalytics";
+import { RecoveryRequests } from "../components/RecoveryRequests";
 
 interface Summary {
   users: number;
@@ -338,6 +339,7 @@ export default function Admin() {
       )}
 
       <AdminAnalytics />
+      <RecoveryRequests />
 
       <h2 className="mb-3 text-sm font-semibold uppercase tracking-wide text-slate-500">
         Operations

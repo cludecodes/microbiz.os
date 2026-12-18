@@ -78,7 +78,15 @@ Security invariants from `test/security.mjs`: secure headers, CSRF on all
 mutations, auth + membership isolation, super-admin gates, webhook fail-closed,
 deny-by-default plan keys, injection handling, no secrets in audit rows.
 
-## 5. Manual live smoke (browser)
+## 5. Password recovery + super admin
+
+Password recovery is admin-issued (no email provider): member requests at
+`/forgot-password`, super admin issues a one-time code in the Admin page, member
+redeems at `/reset-password` (15-minute expiry, single use, hash-only storage).
+The live super admin password was reset via D1 and delivered to the owner
+out-of-band — **never commit credentials to this repo**.
+
+## 6. Manual live smoke (browser)
 
 - Register → first Free workspace → App launcher shows all nine apps;
   `digital-downloads`/`lead-marketplace` are enabled with plan keys.
@@ -92,7 +100,7 @@ deny-by-default plan keys, injection handling, no secrets in audit rows.
 - Gumroad: checkout link carries `price`/`wanted=true`/`payment_id`; a Ping
   with a bad seller gets 401; a valid Ping confirms once (replay is idempotent).
 
-## 6. Money safety (never bypass)
+## 7. Money safety (never bypass)
 
 - No endpoint marks a payment confirmed from browser state. Only a verified
   webhook (Gumroad Ping / signed providers) or super-admin bank reconciliation.

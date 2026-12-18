@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import type { Env } from "../types";
 import { requireSuperAdmin } from "../lib/adminAuth";
 import { jsonError, nowIso, uuid } from "../lib/http";
+import { generateToken, sha256Hex } from "../lib/crypto";
 import { audit } from "../lib/ops";
 import { confirmPayment, refundPayment, settlePayment, type PaymentRow } from "../lib/billing";
 import {
@@ -773,6 +774,73 @@ adminRoutes.post("/commissions/:commissionId/void", async (c) => {
     detail: { from: commission.status, to: "void" },
   });
   return c.json({ ok: true, commission_id: commissionId, status: "void" });
+});
+
+// ------------------------------------------------------ password recovery (M8)
+
+/** Pending reset requests, newest first. Codes are never returned here. */
+adminRoutes.get("/password-resets", async (c) => {
+  const admin = await requireSuperAdmin(c);
+  if (!admin) return jsonError(c, 403, "Super admin access required");
+
+  const rows = await c.env.DB.prepare(
+    `SELECT pr.id, pr.user_id, pr.code_hash, pr.expires_at, pr.used_at, pr.created_at,
+            u.email, u.name
+       FROM password_resets pr
+       JOIN users u ON u.id = pr.user_id
+      ORDER BY pr.created_at DESC LIMIT 100`
+  )
+    .all<{
+      id: string;
+      user_id: string;
+      code_hash: string | null;
+      expires_at: string;
+      used_at: string | null;
+      created_at: string;
+      email: string;
+      name: string;
+    }>();
+  const requests = (rows.results ?? []).map((r) => ({
+    id: r.id,
+    user_id: r.user_id,
+    email: r.email,
+    name: r.name,
+    status: r.used_at ? "used" : r.code_hash ? (Date.parse(r.expires_at) > Date.now() ? "issued" : "expired") : "pending",
+    expires_at: r.expires_at,
+    created_at: r.created_at,
+  }));
+  return c.json({ requests });
+});
+
+/** Issue (or re-issue) a one-time code. The plaintext is returned ONCE here;
+ *  only its hash is stored, and no code is written to audit rows. */
+adminRoutes.post("/password-resets/:requestId/code", async (c) => {
+  const admin = await requireSuperAdmin(c);
+  if (!admin) return jsonError(c, 403, "Super admin access required");
+
+  const row = await c.env.DB.prepare(
+    `SELECT pr.id, pr.user_id, pr.used_at FROM password_resets pr WHERE pr.id = ?`
+  )
+    .bind(c.req.param("requestId"))
+    .first<{ id: string; user_id: string; used_at: string | null }>();
+  if (!row) return jsonError(c, 404, "Recovery request not found");
+  if (row.used_at) return jsonError(c, 409, "This request was already redeemed");
+
+  const code = `MBR-${generateToken()}`;
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+  await c.env.DB.prepare(
+    `UPDATE password_resets SET code_hash = ?, expires_at = ? WHERE id = ? AND used_at IS NULL`
+  )
+    .bind(await sha256Hex(code), expiresAt, row.id)
+    .run();
+  await audit(c, {
+    actor_user_id: admin.id,
+    action: "admin.password_reset_code_issued",
+    target_type: "password_reset",
+    target_id: row.id,
+    detail: { user_id: row.user_id, expires_at: expiresAt },
+  });
+  return c.json({ ok: true, code, expires_at: expiresAt });
 });
 
 export default adminRoutes;

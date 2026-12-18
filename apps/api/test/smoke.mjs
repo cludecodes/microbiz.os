@@ -63,7 +63,7 @@ async function main() {
     check("workspace detail reachable for member", detail.status === 200);
     check(
       "free plan invoice limit present",
-      detail.json?.plan?.limits && JSON.parse(detail.json.plan.limits)["invoices.monthly"] === 5
+      detail.json?.plan?.limits && JSON.parse(detail.json.plan.limits)["invoices.monthly"] === 0
     );
 
     const ws2 = await req("api/workspaces", {
@@ -88,9 +88,9 @@ async function main() {
     const wsApps = await req(`api/apps/workspace/${wsId}`, { jar: user.jar });
     const appMap = Object.fromEntries((wsApps.json?.apps ?? []).map((a) => [a.id, a]));
     check("whatsapp-crm enabled", appMap["whatsapp-crm"]?.enabled === true);
-    check("qr-menu enabled", appMap["qr-menu"]?.enabled === true);
-    check("invoices enabled", appMap["invoices"]?.enabled === true);
-    check("phase-2 appointments not available yet", appMap["appointments"]?.enabled === false);
+    check("qr-menu gated on Free (upgrade_required)", appMap["qr-menu"]?.enabled === false && appMap["qr-menu"]?.blockReason === "upgrade_required");
+    check("invoices gated on Free (upgrade_required)", appMap["invoices"]?.enabled === false && appMap["invoices"]?.blockReason === "upgrade_required");
+    check("appointments gated on Free", appMap["appointments"]?.enabled === false && appMap["appointments"]?.blockReason === "upgrade_required");
 
     const noCsrf = await req("api/workspaces", { method: "POST", jar: user.jar, body: { name: "no csrf" } });
     check("authenticated POST without CSRF rejected", noCsrf.status === 403, `got ${noCsrf.status}`);

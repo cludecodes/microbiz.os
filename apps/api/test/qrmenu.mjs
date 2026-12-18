@@ -17,7 +17,7 @@ import {
   bootWrangler,
   waitForHealth,
   printAndExit,
-} from "./http.mjs";
+, unlockApps } from "./http.mjs";
 
 const PORT = 8900 + (Date.now() % 40); // fresh port each run
 
@@ -35,6 +35,7 @@ async function main() {
     console.log("== QR menu test: running flow ==");
 
     const A = await registerUser("qrowner");
+    unlockApps(A.workspace.id);
     const wsId = A.workspace.id;
     const path = `api/qrmenu/${wsId}`;
     const m = (sub, method, body) => req(`${path}${sub}`, { method, body, jar: A.jar, csrf: A.csrf });

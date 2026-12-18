@@ -38,7 +38,7 @@ billingRoutes.get("/plans", async (c) => {
   const currency = c.req.query("currency");
   const rows = await c.env.DB.prepare(
     `SELECT id, name, price_minor, currency, limits, features, is_public, sort
-     FROM plans WHERE is_active = 1 ${currency === "PKR" || currency === "USD" ? "AND currency = ?" : ""}
+     FROM plans WHERE is_active = 1 AND is_public = 1 ${currency === "PKR" || currency === "USD" ? "AND currency = ?" : ""}
      ORDER BY currency, sort, price_minor`
   )
     .bind(...(currency === "PKR" || currency === "USD" ? [currency] : []))
@@ -83,7 +83,7 @@ billingRoutes.get("/workspace/:workspaceId", async (c) => {
 
   const plans = await c.env.DB.prepare(
     `SELECT id, name, price_minor, currency, limits, features, sort
-     FROM plans WHERE is_active = 1 AND currency = ? ORDER BY sort, price_minor`
+     FROM plans WHERE is_active = 1 AND is_public = 1 AND currency = ? ORDER BY sort, price_minor`
   )
     .bind(ctx.workspace.currency)
     .all<{ id: string; name: string; price_minor: number; currency: CurrencyCode; limits: string; features: string }>();
@@ -182,12 +182,12 @@ billingRoutes.post("/workspace/:workspaceId/checkout", async (c) => {
   }
 
   const plan = await c.env.DB.prepare(
-    `SELECT id, name, price_minor, currency, is_active FROM plans WHERE id = ?`
+    `SELECT id, name, price_minor, currency, is_active, is_public FROM plans WHERE id = ?`
   )
     .bind(plan_id)
-    .first<{ id: string; name: string; price_minor: number; currency: CurrencyCode; is_active: number }>();
+    .first<{ id: string; name: string; price_minor: number; currency: CurrencyCode; is_active: number; is_public: number }>();
   if (!plan) return jsonError(c, 404, "Plan not found");
-  if (!plan.is_active) return jsonError(c, 409, "This plan is not available for purchase");
+  if (!plan.is_active || !plan.is_public) return jsonError(c, 409, "This plan is not available for purchase");
   if (plan.price_minor <= 0) return jsonError(c, 409, "Free plan needs no checkout — use the switch-to-Free action");
   if (plan.currency !== ctx.workspace.currency) {
     return jsonError(c, 422, `This workspace bills in ${ctx.workspace.currency}; ${plan.id} is priced in ${plan.currency}`);

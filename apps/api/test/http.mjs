@@ -3,6 +3,17 @@
 import { spawn, execSync } from "node:child_process";
 import process from "node:process";
 
+/** Test-only helper: put a workspace on the internal unlimited plan so suites
+ *  can exercise non-CRM apps while the Free plan is CRM-only. */
+export function unlockApps(workspaceId) {
+  for (const statement of [
+    `UPDATE workspaces SET plan_id = 'admin-unlimited' WHERE id = '${workspaceId}'`,
+    `UPDATE subscriptions SET plan_id = 'admin-unlimited', status = 'active', provider = 'manual' WHERE workspace_id = '${workspaceId}'`,
+  ]) {
+    execSync(`npx wrangler d1 execute microbiz --local --command "${statement}"`, { stdio: "ignore", shell: true });
+  }
+}
+
 let port = process.env.SMOKE_PORT || 8790;
 export function setPort(p) {
   port = p;

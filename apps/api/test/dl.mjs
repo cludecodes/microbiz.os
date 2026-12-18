@@ -22,7 +22,7 @@ import {
   bootWrangler,
   waitForHealth,
   printAndExit,
-} from "./http.mjs";
+, unlockApps } from "./http.mjs";
 
 const PORT = 9500 + (Date.now() % 40);
 const PRICE = 100000; // minor units; 10% commission = 10000
@@ -65,6 +65,7 @@ async function main() {
     const codeRes = await req("api/referrals", { method: "POST", body: {}, jar: R.jar, csrf: R.csrf });
     const code = codeRes.json?.referral?.code;
     const A = await registerWithTag("owner", code);
+    unlockApps(A.workspace.id);
     const wsId = A.workspace.id;
     const m = (sub, method, body) => req(`api/digital/${wsId}${sub}`, { method, body, jar: A.jar, csrf: A.csrf });
 
@@ -77,7 +78,7 @@ async function main() {
     check("launcher lists digital-downloads as enabled", dl?.enabled === true, JSON.stringify(dl));
 
     const usage = await req(`api/apps/workspace/${wsId}/usage/digital-downloads`, { jar: A.jar, csrf: A.csrf });
-    check("usage endpoint meters digital-downloads.monthly with Free limit 2", usage.json?.used === 0 && usage.json?.limit === 2, JSON.stringify(usage.json));
+    check("usage endpoint shows unlimited allowance", usage.json?.used === 0 && usage.json?.limit === null, JSON.stringify(usage.json));
 
     // ---- product CRUD + metering ---------------------------------------------
     const p1 = await m("", "POST", { name: "Ebook Growth", description: "Guide", price_minor: PRICE, currency: "PKR", file_url: "https://files.example.com/ebook.pdf", delivery_note: "Thanks!" });
@@ -90,10 +91,10 @@ async function main() {
     check("missing file_url rejected (422)", noUrl.status === 422, `got ${noUrl.status}`);
 
     const p2 = await m("", "POST", { name: "Pack Two", price_minor: 50000, currency: "PKR", file_url: "https://files.example.com/pack.zip" });
-    check("second product within Free limit (201)", p2.status === 201, `got ${p2.status}`);
+    check("second product created (201)", p2.status === 201, `got ${p2.status}`);
 
     const p3 = await m("", "POST", { name: "Pack Three", price_minor: 70000, currency: "PKR", file_url: "https://files.example.com/p3.zip" });
-    check("third product blocked by monthly limit (403)", p3.status === 403, `got ${p3.status} ${JSON.stringify(p3.json)}`);
+    check("third product allowed on unlimited plan (201)", p3.status === 201, `got ${p3.status} ${JSON.stringify(p3.json)}`);
 
     const patch = await m(`/${p1.json.product.id}`, "PATCH", { name: "Ebook Growth v2" });
     check("patch updates the product", patch.status === 200 && patch.json?.product?.name === "Ebook Growth v2", `got ${patch.status}`);

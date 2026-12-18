@@ -19,7 +19,7 @@ import {
   bootWrangler,
   waitForHealth,
   printAndExit,
-} from "./http.mjs";
+, unlockApps } from "./http.mjs";
 
 const PORT = 9000 + (Date.now() % 40); // fresh port each run
 
@@ -37,6 +37,7 @@ async function main() {
     console.log("== invoices test: running flow ==");
 
     const A = await registerUser("invowner");
+    unlockApps(A.workspace.id);
     const wsId = A.workspace.id;
     const path = `api/invoices/${wsId}`;
     const m = (sub, method, body) => req(`${path}${sub}`, { method, body, jar: A.jar, csrf: A.csrf });

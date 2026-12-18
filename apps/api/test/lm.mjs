@@ -22,7 +22,7 @@ import {
   bootWrangler,
   waitForHealth,
   printAndExit,
-} from "./http.mjs";
+, unlockApps } from "./http.mjs";
 
 const PORT = 9700 + (Date.now() % 40);
 const PRICE = 80000; // minor units; 10% commission = 8000
@@ -66,6 +66,8 @@ async function main() {
     const code = codeRes.json?.referral?.code;
     const S = await registerWithTag("seller", code);
     const B = await registerWithTag("buyer");
+    unlockApps(S.workspace.id);
+    unlockApps(B.workspace.id);
     const sWs = S.workspace.id;
     const bWs = B.workspace.id;
 
@@ -106,16 +108,16 @@ async function main() {
     check("duplicate active listing rejected (409)", dup.status === 409, `got ${dup.status}`);
 
     const l3 = await s("/listings", "POST", { lead_id: (myLeads.json?.leads ?? []).find((l) => l.contact_name === "Lead 3")?.id, price_minor: PRICE, currency: "PKR" });
-    check("second listing within Free limit (201)", l3.status === 201, `got ${l3.status}`);
+    check("second listing created (201)", l3.status === 201, `got ${l3.status}`);
 
     const over = await s("/listings", "POST", { lead_id: crypto.randomUUID(), price_minor: PRICE, currency: "PKR" });
-    check("third listing blocked by the Free monthly limit (403)", over.status === 403, `got ${over.status}`);
+    check("third listing allowed on unlimited plan (404 for unknown lead)", over.status === 404, `got ${over.status}`);
 
     const cons = await s("/listings", "POST", { lead_id: crypto.randomUUID(), price_minor: PRICE, currency: "PKR" });
-    check("unknown lead is rejected", cons.status === 403 || cons.status === 404, `got ${cons.status}`);
+    check("unknown lead is rejected (404)", cons.status === 404, `got ${cons.status}`);
 
     const usage = await req(`api/apps/workspace/${sWs}/usage/lead-marketplace`, { jar: S.jar, csrf: S.csrf });
-    check("usage endpoint counts 2 published listings", usage.json?.used === 2 && usage.json?.limit === 2, JSON.stringify(usage.json));
+    check("usage endpoint shows unlimited allowance", usage.json?.used === 2 && usage.json?.limit === null, JSON.stringify(usage.json));
 
     const remove = await s(`/listings/${l3.json?.listing?.id}`, "DELETE");
     check("seller can remove their own listing", remove.status === 200, `got ${remove.status}`);

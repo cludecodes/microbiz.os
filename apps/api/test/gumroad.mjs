@@ -11,7 +11,7 @@
 
 import { execSync } from "node:child_process";
 import process from "node:process";
-import { req, check, registerUser, setPort, BASE, clearLocalRateLimits, bootWrangler, waitForHealth, printAndExit } from "./http.mjs";
+import { req, check, registerUser, setPort, BASE, clearLocalRateLimits, bootWrangler, waitForHealth, printAndExit , unlockApps } from "./http.mjs";
 
 const PORT = 9800 + (Date.now() % 40);
 const SELLER = "test-seller-123";
@@ -62,6 +62,7 @@ async function main() {
     console.log("== Gumroad test: running flow ==");
 
     const A = await registerUser("gumroad");
+    unlockApps(A.workspace.id);
     const wsId = A.workspace.id;
 
     // ---- provider + hosted checkout --------------------------------------------

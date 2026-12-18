@@ -58,7 +58,7 @@ appRoutes.get("/workspace/:workspaceId", async (c) => {
       description: app.description,
       phase: app.phase,
       enabled,
-      blockReason: app.enabled === 1 ? null : "not_available_yet",
+      blockReason: app.enabled !== 1 ? "not_available_yet" : limit === 0 ? "upgrade_required" : null,
       usage: { feature_key: featureKey, limit },
     };
   });

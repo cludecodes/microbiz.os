@@ -52,6 +52,13 @@ export default function Apps() {
               >
                 Open →
               </Link>
+            ) : app.blockReason === "upgrade_required" ? (
+              <Link
+                to="/app/billing"
+                className="mt-4 inline-block text-sm font-medium text-amber-600 hover:underline dark:text-amber-400"
+              >
+                Upgrade to unlock →
+              </Link>
             ) : (
               <p className="mt-4 text-xs font-medium uppercase tracking-wide text-slate-400">
                 {app.blockReason === "not_available_yet" ? "Coming in a later phase" : "Requires plan upgrade"}

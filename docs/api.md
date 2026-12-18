@@ -61,6 +61,17 @@ request re-checks membership **server-side** — IDs in URLs are never trusted.
 
 Deny-by-default: features absent from the plan's limits map are refused.
 
+- **Free plan is WhatsApp CRM only** (migration `0012_free_crm_only.sql`):
+  `whatsapp-crm.orders=50`; every other feature has limit `0`, so the launcher
+  marks those apps `blockReason: "upgrade_required"` and links to billing.
+- Super-admin workspaces use the hidden internal plan `admin-unlimited`
+  (migration `0011_admin_unlimited.sql`): every feature key exists with a `null`
+  (unlimited) allowance. It is `is_public = 0` and price 0 — never shown in the
+  public catalog or purchasable via checkout. All nine apps (including salons /
+  other bookings via `appointments`) are open there.
+- Upgrade to Starter/Pro (paid, provider-verified) to unlock apps for normal
+  workspaces.
+
 ## Admin (super-admin only, enforced server-side)
 
 | Method | Path                   | Description                             |

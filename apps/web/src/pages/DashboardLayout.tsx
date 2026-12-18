@@ -23,15 +23,39 @@ export default function DashboardLayout() {
     localStorage.setItem("microbiz.sidebar.collapsed", next ? "1" : "0");
   }
 
+  async function doLogout() {
+    await logout();
+    navigate("/");
+  }
+
+  /** Top-right control cluster: back arrow + logout icon. */
+  const topRightControls = (
+    <div className="flex items-center gap-1">
+      <BackButton fallback="/app" />
+      <button
+        onClick={doLogout}
+        aria-label="Log out"
+        title="Log out"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700"
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden>
+          <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+          <path d="m16 17 5-5-5-5" />
+          <path d="M21 12H9" />
+        </svg>
+      </button>
+    </div>
+  );
+
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
       {/* Mobile top bar */}
       <header className="sticky top-0 z-10 flex items-center gap-2 border-b border-slate-200 bg-white px-4 py-3 md:hidden dark:border-slate-800 dark:bg-slate-900">
-        <BackButton fallback="/app" />
         <Logo className="text-slate-900 dark:text-white" />
         <button onClick={toggleTheme} className="ml-auto rounded-lg p-2 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800" aria-label="Toggle theme">
           {theme === "dark" ? "☀️" : "🌙"}
         </button>
+        {topRightControls}
       </header>
 
       <div className="flex">
@@ -42,24 +66,27 @@ export default function DashboardLayout() {
             collapsed ? "w-16 px-2" : "w-64 px-3"
           )}
         >
-          <div className={cx("flex items-center gap-1 pb-4", collapsed ? "justify-center px-0" : "justify-between px-2")}>
+          <div className={cx("flex pb-4", collapsed ? "flex-col items-center gap-2 px-0" : "items-center justify-between px-2")}>
             {!collapsed && <Logo className="text-slate-900 dark:text-white" />}
-            <button
-              onClick={toggleSidebar}
-              aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-              className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
-            >
-              {collapsed ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden>
-                  <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden>
-                  <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              )}
-            </button>
+            <div className="flex items-center gap-1">
+              {topRightControls}
+              <button
+                onClick={toggleSidebar}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 dark:hover:bg-slate-800"
+              >
+                {collapsed ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden>
+                    <path d="m9 18 6-6-6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-5 w-5" aria-hidden>
+                    <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                )}
+              </button>
+            </div>
           </div>
 
           {!collapsed && (
@@ -132,20 +159,7 @@ export default function DashboardLayout() {
                 )}
               </div>
             </div>
-            <button
-              onClick={async () => {
-                await logout();
-                navigate("/");
-              }}
-              className={cx(
-                "w-full rounded-lg py-2 text-sm text-rose-600 hover:bg-rose-50 dark:text-rose-400 dark:hover:bg-rose-900/20",
-                collapsed ? "px-2 text-center" : "px-3 text-left"
-              )}
-              title={t("nav.logout")}
-            >
-              {collapsed ? "↪" : t("nav.logout")}
-            </button>
-          </div>
+           </div>
         </aside>
 
         {/* Mobile bottom navigation */}
@@ -168,7 +182,6 @@ export default function DashboardLayout() {
         </nav>
 
         <main className="min-w-0 flex-1 px-4 pb-24 pt-6 md:px-8 md:pb-10">
-          <div className="mb-4 hidden justify-end md:flex"><BackButton fallback="/app" /></div>
           <Outlet />
         </main>
       </div>

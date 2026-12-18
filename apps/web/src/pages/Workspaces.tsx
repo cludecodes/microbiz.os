@@ -33,7 +33,7 @@ export default function Workspaces() {
     <div>
       <PageTitle title="Workspaces" subtitle="Each workspace is an isolated tenant with its own data, plan and members." />
 
-      <div className="grid gap-5 lg:grid-cols-3">
+      <div className="grid gap-3 sm:gap-5 lg:grid-cols-3">
         <Card title="New workspace" className="lg:col-span-1">
           <form onSubmit={onCreate} className="space-y-4">
             <label className="block">
@@ -56,33 +56,61 @@ export default function Workspaces() {
         </Card>
 
         <Card title={`${workspaces.length} workspace${workspaces.length === 1 ? "" : "s"}`} className="lg:col-span-2">
-          <Table head={["Name", "Plan", "Currency", "Status", ""]}>
-            {workspaces.map((ws: WorkspaceRow) => (
-              <tr key={ws.id}>
-                <td className="px-3 py-3 font-medium text-slate-800 dark:text-slate-200">{ws.name}</td>
-                <td className="px-3 py-3">
+          {/* Compact cards on phones — the full table needs horizontal space. */}
+          <div className="space-y-2 md:hidden">
+            {workspaces.map((ws) => (
+              <Link
+                key={ws.id}
+                to={`/app/workspaces/${ws.id}`}
+                className="block rounded-lg border border-slate-200 p-3 transition hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium text-slate-800 dark:text-slate-100">{ws.name}</p>
+                    <p className="mt-0.5 truncate text-xs text-slate-500">
+                      {ws.currency}
+                      {typeof ws.price_minor === "number" && ` · ${formatMoney(ws.price_minor, (ws.plan_currency as "PKR" | "USD") ?? ws.currency)}/mo`}
+                    </p>
+                  </div>
+                  <span aria-hidden className="text-brand-600 dark:text-brand-400">→</span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-1.5">
                   <Badge tone="blue">{ws.plan_name}</Badge>
-                </td>
-                <td className="px-3 py-3 text-slate-500">
-                  {ws.currency}
-                  {typeof ws.price_minor === "number" && ` · ${formatMoney(ws.price_minor, (ws.plan_currency as "PKR" | "USD") ?? ws.currency)}/mo`}
-                </td>
-                <td className="px-3 py-3">
-                  <Badge tone={ws.subscription_status === "active" ? "green" : "amber"}>
-                    {ws.subscription_status ?? "—"}
-                  </Badge>
-                </td>
-                <td className="px-3 py-3 text-right">
-                  <Link
-                    to={`/app/workspaces/${ws.id}`}
-                    className="text-sm font-medium text-brand-600 dark:text-brand-400"
-                  >
-                    Open →
-                  </Link>
-                </td>
-              </tr>
+                  <Badge tone={ws.subscription_status === "active" ? "green" : "amber"}>{ws.subscription_status ?? "—"}</Badge>
+                </div>
+              </Link>
             ))}
-          </Table>
+          </div>
+
+          <div className="hidden md:block">
+            <Table head={["Name", "Plan", "Currency", "Status", ""]}>
+              {workspaces.map((ws: WorkspaceRow) => (
+                <tr key={ws.id}>
+                  <td className="px-3 py-3 font-medium text-slate-800 dark:text-slate-200">{ws.name}</td>
+                  <td className="px-3 py-3">
+                    <Badge tone="blue">{ws.plan_name}</Badge>
+                  </td>
+                  <td className="px-3 py-3 text-slate-500">
+                    {ws.currency}
+                    {typeof ws.price_minor === "number" && ` · ${formatMoney(ws.price_minor, (ws.plan_currency as "PKR" | "USD") ?? ws.currency)}/mo`}
+                  </td>
+                  <td className="px-3 py-3">
+                    <Badge tone={ws.subscription_status === "active" ? "green" : "amber"}>
+                      {ws.subscription_status ?? "—"}
+                    </Badge>
+                  </td>
+                  <td className="px-3 py-3 text-right">
+                    <Link
+                      to={`/app/workspaces/${ws.id}`}
+                      className="text-sm font-medium text-brand-600 dark:text-brand-400"
+                    >
+                      Open →
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </Table>
+          </div>
         </Card>
       </div>
     </div>
